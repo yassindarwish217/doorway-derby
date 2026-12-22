@@ -157,14 +157,14 @@ No runtime dependencies besides JavaFX.
 
 From [docs/quality](docs/quality/README.md) (Goal 10, version 1.0.0; the [later balance update](docs/balance/easy-and-quick.md) is measured separately): 46,080 simulated matches on fresh seeds that were never used for tuning, three modes, every computer level, paired seats and both team rosters. No match was stopped early or counted as a win by a cap.
 
-| Measure | Before (original game) | Now |
+| Measure | Before (original game) | Version 1.0.0 |
 | --- | --- | --- |
 | Matches finished within 150 turns | 10.5% (CPU policy, [baseline](docs/baseline/README.md)) | Classic Medium 99.73%, Hard 99.90%, Easy 97.29% |
 | Matches still unfinished at 500 turns | 70.7% | 0 of 46,080 (cap 1,000, never reached) |
 | Class win rates | MultiTasker won 91.5% of finished games | Classic Medium 42.3–54.2%, Hard 46.9–57.0% |
 | First-seat win rate | 47.4% (139 of 293 wins) | Classic 49.5–50.3% |
 | Computer levels | one fixed policy | Hard beats Medium 56.9% (95% CI 54.7–59.0) and Easy 79.2% |
-| Automated tests | 4 | 518 |
+| Automated tests | 4 | 450 (518 in 1.1.0) |
 | Engine line coverage | 45% (207/460) | engine and AI 97.1% (1,064/1,096), enforced in the build |
 | Engine defects reproduced in the audit | 4 critical (payments, collisions, shared static state, illegal actions) | fixed, each with a regression test |
 

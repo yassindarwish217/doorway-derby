@@ -1,6 +1,6 @@
 # Architecture
 
-Doorway Derby is one Maven module with five packages. The rule is simple: **only `game.gui` imports JavaFX**. The engine, the computer players, the simulator and the save system run without a window, which is what lets the same rules drive the desktop game, 46,080 simulated matches and 450 headless tests.
+Doorway Derby is one Maven module with five packages. The rule is simple: **only `game.gui` imports JavaFX**. The engine, the computer players, the simulator and the save system run without a window, which is what lets the same rules drive the desktop game, 46,080 simulated matches and more than 500 headless tests.
 
 ```mermaid
 flowchart LR

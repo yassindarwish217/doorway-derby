@@ -13,7 +13,7 @@
 
 ```bash
 ./mvnw javafx:run                         # run the game (Windows: mvnw.cmd javafx:run)
-./mvnw verify                             # compile, 450 tests, JaCoCo report, 85% engine+AI line gate
+./mvnw verify                             # compile, 518 tests, JaCoCo report, 85% engine+AI line gate
 ./mvnw verify -Ddoorwayderby.fxSmoke=false    # same, skipping the JavaFX window tests (headless CI)
 bash run.sh                               # same as ./mvnw javafx:run
 bash packaging/package.sh                 # native app image in target/dist
@@ -54,7 +54,7 @@ jpackage --type app-image --name "Doorway Derby" --app-version 1.1.0 --vendor "Y
 
 The regenerable icon sources: `java packaging/tools/MakeIcons.java assets/factory/crew.png packaging/icons assets/factory/icon.png`, then on macOS `iconutil -c icns packaging/icons/doorway-derby.iconset -o packaging/icons/doorway-derby.icns`.
 
-## What was verified for this release (15 December 2026)
+## What was verified for version 1.0.0 (15 December 2026)
 
 | Check | Result |
 | --- | --- |
