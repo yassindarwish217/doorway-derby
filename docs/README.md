@@ -21,7 +21,7 @@ Each folder holds the README for one milestone, its raw data and the tools that 
 | 02 Engine | [engine](engine/README.md) | Command boundary, events, isolation, replay, regression tests |
 | 03 Balance | [balance](balance/README.md) | Simulator, root causes, Classic rules, 24 reproducible runs; later [Easy and Quick Match update](balance/easy-and-quick.md) |
 | 04 Computer rival | [ai](ai/README.md) | Easy, Medium, Hard, fairness tests, head-to-heads, timing |
-| 05 Art | [factory](factory/README.md) | Original art, prompts and provenance, components |
+| 05 Art | [factory](factory/README.md) | Original art, provenance, components |
 | 06 Board | [board](board/README.md) | Responsive board and screens, first visual pass |
 | 07 Motion and sound | [motion](motion/README.md) | Turn playback, audio, music credits |
 | 08 Modes | [modes](modes/README.md) | Strategy and Quick Match, mode comparison |

@@ -16,7 +16,7 @@
 | **Hard uses paired Monte Carlo with a 2-standard-error gate.** | Pick the better sampled mean; deeper hand-written heuristics. | The naive version lost to Medium because of the winner's curse. The gate made sampling a strict improvement. |
 | **Computer thinking on a daemon thread with cancellation.** | Compute on the JavaFX thread. | Keeps the UI responsive (0.18 ms probe while Hard thinks) and stale answers cannot touch an abandoned match. |
 | **Event-sourced saves verified against a snapshot.** | Serialize objects. | A save is small, readable and checked: restore must reproduce the snapshot exactly, or the save is refused with a reason. |
-| **Original art from an image model, original music from code.** | Stock packs, free asset sites. | No third-party licenses to track; provenance and prompts are recorded in [factory](factory/README.md). |
+| **Original art from an image model, original music from code.** | Stock packs, free asset sites. | No third-party licenses to track; provenance is recorded in [factory](factory/README.md). |
 | **No frameworks beyond JavaFX and JUnit.** | DI container, event bus, logging library. | The codebase (about 8,400 lines of production Java) is small enough that constructors and method calls stay easier to read and explain. Errors go to standard error with a clear message. |
 | **Script-only Maven Wrapper with a pinned checksum.** | Commit `maven-wrapper.jar`. | No binary in Git; the downloaded Maven is verified against its SHA-256. |
 | **jpackage with JavaFX linked into the runtime image.** | A fat JAR, or JavaFX on the class path. | The app starts with JavaFX as proper modules (no "unsupported configuration" warning) and needs no Java installed on the player's machine. |

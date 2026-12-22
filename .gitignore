@@ -29,9 +29,7 @@ __MACOSX/
 tmp/
 temp/
 
-# Local project brief, private snapshot and machine-specific audit output
-/MASTER_GOAL.md
-/docs/PROGRESS.md
+# Private snapshot and machine-specific audit output
 /output/
 /docs/baseline/start.tar.gz
 /docs/baseline/raw/**/matches.csv

@@ -179,7 +179,7 @@ Performance on an Apple-silicon Mac ([perf.json](docs/quality/data/perf.json)): 
 ## Credits and licensing
 
 - **Design and code:** Yassin Darwish. The commit history shows each of the twelve milestones of the overhaul.
-- **Art:** the factory hall, monster portraits and logo in [assets/factory](assets/factory) were generated for this project with OpenAI's image generation tool on 15 December 2026 ([prompts and provenance](docs/factory/README.md)). No stock art or external images were used. The app icon is composed from the project's own portrait art by [MakeIcons.java](packaging/tools/MakeIcons.java).
+- **Art:** the factory hall, monster portraits and logo in [assets/factory](assets/factory) were generated for this project with OpenAI's image generation tool on 15 December 2026 ([provenance](docs/factory/README.md)). No stock art or external images were used. The app icon is composed from the project's own portrait art by [MakeIcons.java](packaging/tools/MakeIcons.java).
 - **Music and sound:** original melodies and synthesized effects in [Score.java](src/game/gui/sound/Score.java) and [Sound.java](src/game/gui/sound/Sound.java). No recordings or sample libraries ([credits](docs/motion/README.md#music-and-effects-credits)).
 - **Fonts:** the operating system's default font through JavaFX.
 - **Libraries:** OpenJFX (GPL v2 with the Classpath Exception), JUnit 5 (EPL 2.0), JaCoCo (EPL 2.0), Maven and the Maven Wrapper (Apache 2.0).
