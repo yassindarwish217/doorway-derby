@@ -5,7 +5,7 @@ import java.nio.file.Path;
 import java.util.*;
 
 /**
- * Competitive statistics, match history and achievements, kept apart from preferences and tutorial
+ * Competitive statistics, match history and achievements, kept apart from preferences and lesson
  * progress. Each finished match is counted once: its id is remembered, so a reload, a second
  * continue from an old save or a repeated results screen cannot count it again, while a rematch
  * gets a new id.

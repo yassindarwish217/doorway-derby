@@ -32,7 +32,7 @@ class RulesTest {
         var changed = before.keySet().stream().filter(k -> !before.get(k).equals(after.get(k))).toList();
         assertEquals(List.of("name", "winningEnergy", "powerupCost", "finishRecharge", "brakeChoice", "resetSetback",
                 "dynamoGainPercent", "multitaskerGainBonus", "multitaskerMoves", "schemerGainBonus", "schemerSteal",
-                "schemerStationSteal", "dasherMoves"), changed);
+                "schemerStationSteal", "dasherMoves", "keepIdleShield"), changed);
         assertTrue(Rules.CLASSIC.schemerSteal() < Rules.CLASSIC.finishRecharge(),
                 "theft at or above the recharge can hold a waiting rival forever");
         assertSame(Rules.CLASSIC, Rules.named("classic"));

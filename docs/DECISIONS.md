@@ -25,8 +25,8 @@
 ## Known limitations
 
 **Balance** (details in [BALANCE.md](BALANCE.md))
-- With the Easy computer in play, Classic completion within 150 turns is about 97% instead of 99%, and Easy's Dasher wins 61–66%.
-- Quick Match gives the first seat 54–58%. Strategy and Quick slightly favor the Laugher team (Scarer 45–48%).
+- Classic matches between two Easy players finish within 150 turns 98.8% of the time, just under 99%, and Easy's Dasher wins 53–56% ([update](balance/easy-and-quick.md)).
+- Strategy and Quick slightly favor the Laugher team (Scarer 45–48%).
 - All balance and difficulty numbers are computer against computer. No human players have been measured.
 
 **Testing and verification**
@@ -53,7 +53,7 @@
 - **Online or LAN play.** The command and event design already serializes cleanly: a match is a seed plus commands.
 - **Replays.** Saves already hold every command; a replay viewer needs only a timeline control.
 - **Stronger Hard level.** A better playout policy, or an evaluation learned from the simulator's millions of positions.
-- **Balance follow-ups.** An opener handicap for Quick Match; teaching Easy to brake less randomly.
+- **Balance follow-ups.** The slight Laugher advantage in Strategy and Quick Match.
 - **More content.** New monsters and boards are CSV rows plus one `Monster` subclass for a new power.
 - **Accessibility.** Screen-reader labels exist for portraits and status symbols; a colorblind palette option and full text scaling would go further.
 - **Distribution.** Signed builds for macOS, Windows and Linux from a CI matrix using `packaging/package.sh`.

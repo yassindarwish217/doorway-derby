@@ -27,6 +27,20 @@ public record MatchOptions(Role team, MonsterClass hero, MonsterClass rival, Dif
         return secondName.isEmpty() ? "Player 2" : secondName;
     }
 
+    /** True when both seats would show the same name, typed or default, so turns could not be told apart. */
+    public static boolean sameSeats(String firstName, String secondName, Difficulty difficulty) {
+        String first = firstName.strip(), second = secondName.strip();
+        if (first.isEmpty()) first = difficulty == null ? "Player 1" : "You";
+        if (difficulty != null) second = difficulty.displayName() + " CPU";
+        else if (second.isEmpty()) second = "Player 2";
+        return first.equalsIgnoreCase(second);
+    }
+
+    /** The same choices on today's rules, for a rematch after continuing a match saved by an older version. */
+    public MatchOptions current() {
+        return new MatchOptions(team, hero, rival, difficulty, rivalOpens, Rules.named(rules.name()), firstName, secondName);
+    }
+
     public static MatchOptions defaults() {
         return new MatchOptions(Role.SCARER, null, null, Difficulty.MEDIUM, false);
     }

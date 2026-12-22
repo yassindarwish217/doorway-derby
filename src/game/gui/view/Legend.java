@@ -1,6 +1,9 @@
 package game.gui.view;
 
+import game.engine.Role;
 import game.engine.Rules;
+import game.engine.cells.DoorCell;
+import game.engine.dataloader.DataLoader;
 import game.gui.factory.Symbol;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -24,7 +27,7 @@ public final class Legend {
         grid.setVgap(9);
         grid.setAlignment(Pos.CENTER);
         add(grid, 0, swatch("launch", Symbol.FLAG), "Start", "Cell 0. Follow the rail arrows to 99.");
-        add(grid, 1, swatch("finish", Symbol.FINISH), "Finish", "Cell 99. Win here with " + rules.winningEnergy() + " energy.");
+        add(grid, 1, swatch("finish", Symbol.FINISH), "Finish", "Cell 99. Win here with " + rules.winningEnergy() + " energy. " + finishDoor());
         add(grid, 2, swatch("scarer", Symbol.SCARER), "Scarer door", "Fangs. Pays Scarers once, costs Laughers.");
         add(grid, 3, swatch("laugher", Symbol.LAUGHER), "Laugher door", "Smile. Pays Laughers once, costs Scarers.");
         add(grid, 4, swatch("spent", Symbol.SPENT), "Used door", "An X. Already opened, no effect.");
@@ -37,13 +40,26 @@ public final class Legend {
         add(grid, 10, outline("brake"), "Gold outline", "Where Brake (B) stops, one cell early.");
         add(grid, 11, icon(Symbol.SHIELD), "Shield", "Blocks the next energy loss or theft.");
         add(grid, 12, icon(Symbol.FROST), "Frost", "Skips the next turn, then thaws.");
-        add(grid, 13, icon(Symbol.SCRAMBLE), "Confusion", "Doors treat you as the other team; turns left shown.");
+        add(grid, 13, icon(Symbol.SCRAMBLE), "Confusion", "Doors and stations treat you as the other team.");
         add(grid, 14, icon(Symbol.RUSH), "Boost", "Faster moves; moves left shown on the panel.");
         add(grid, 15, icon(Symbol.ENERGY), "Energy meter", "Fills toward the target; the number is always shown.");
         VBox box = new VBox(12, grid, wrapped(SHORTCUTS, "detail"));
         box.setAlignment(Pos.CENTER);
         box.setId("legend");
         return box;
+    }
+
+    /** The finish is also a door, so arriving pays one team and charges the other. */
+    static String finishDoor() {
+        try {
+            DoorCell door = null;
+            for (var cell : DataLoader.readCells()) if (cell instanceof DoorCell d) door = d;
+            boolean laugher = door.getRole() == Role.LAUGHER;
+            return "Its door pays " + (laugher ? "Laughers" : "Scarers") + " and costs " + (laugher ? "Scarers " : "Laughers ")
+                    + door.getEnergy() + ".";
+        } catch (java.io.IOException unreadable) {
+            return "";
+        }
     }
 
     private static void add(GridPane grid, int index, Node mark, String name, String text) {
@@ -59,7 +75,7 @@ public final class Legend {
         grid.add(copy, column + 2, row);
     }
 
-    private static StackPane swatch(String style, Symbol symbol) {
+    static StackPane swatch(String style, Symbol symbol) {
         StackPane tile = new StackPane(symbol.draw(24));
         tile.getStyleClass().addAll("tile", style);
         tile.setMinSize(38, 38);
@@ -68,7 +84,7 @@ public final class Legend {
         return tile;
     }
 
-    private static StackPane outline(String kind) {
+    static StackPane outline(String kind) {
         StackPane tile = new StackPane();
         tile.getStyleClass().addAll("tile", "legend-" + kind);
         tile.setMinSize(38, 38);

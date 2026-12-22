@@ -11,6 +11,7 @@ import game.engine.Rules;
 import game.engine.monsters.MonsterClass;
 import game.gui.Main;
 import game.gui.Settings;
+import game.progress.Lesson;
 import game.progress.SavedMatch;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -48,6 +49,8 @@ import java.util.function.BooleanSupplier;
  *   <li>{@code tour}: every required screen at 1280×720, 1366×768, 1440×900 and 1920×1080, a 2× capture,
  *       native window sizes and fullscreen. Each capture is checked for truncated text and controls
  *       outside the window; findings go to {@code findings.txt}, never silently.</li>
+ *   <li>{@code lessons}: every scene of every mini lesson by keyboard with a weaker and the good answer, then a
+ *       practice match with hints. Writes {@code lessons.csv}.</li>
  *   <li>{@code matches}: complete Classic, Strategy and Quick matches, two local seats and against Easy,
  *       Medium and Hard, at normal animation speed. Writes {@code matches.csv}.</li>
  *   <li>{@code stress}: illegal and repeated input, interrupted animations, settings changed mid-turn,
@@ -316,7 +319,7 @@ public final class PlaytestCheck extends Application {
             humanStep(advisor);
             commands++;
         }
-        await(() -> visibleText("Play again") || visibleText("Guided match complete"), 120_000);
+        await(() -> visibleText("Play again"), 120_000);
         double seconds = (System.nanoTime() - started) / 1e9;
         var game = c.game();
         int all = c.snapshot().actions().size();
@@ -408,10 +411,16 @@ public final class PlaytestCheck extends Application {
             click("Home");
             click("How to play");
             sizes("help");
+            click("More details");
+            sizes("help-details");
             click("Board legend");
             sizes("help-legend");
             click("Back");
             click("Back");
+            click("Back");
+            click("Learn to Play");
+            sizes("learn");
+            click("Home");
             click("Settings");
             sizes("settings");
             click("Back");
@@ -438,12 +447,6 @@ public final class PlaytestCheck extends Application {
             capture("setup-local", 1280, 720, 1);
             capture("setup-local", 1366, 768, 1);
             click("Home");
-            click("Start the guided match");
-        });
-        await(() -> controller() != null && controller().tutorial() != null && !controller().resolving());
-        fx(() -> {
-            sizes("tutorial");
-            click("Skip guided match");
         });
         // A Classic match against Medium: fresh, pause, cell details, hand-off to Home and Continue.
         var c = open(Rules.CLASSIC, Difficulty.MEDIUM, 64, MonsterClass.DASHER, MonsterClass.MULTITASKER, Role.SCARER, false, "", "");
@@ -565,6 +568,152 @@ public final class PlaytestCheck extends Application {
         throw new AssertionError("no crowded fixture found");
     }
 
+    // ------------------------------------------------------------------ lessons
+
+    private record Try(Lesson lesson, int scene, String name, KeyCode... keys) {}
+
+    /** Every lesson by keyboard at normal speed: first a weaker answer where there is one, Try again, then the good one. */
+    private void lessons() throws Exception {
+        KeyCode r = KeyCode.R, m = KeyCode.M, b = KeyCode.B, p = KeyCode.P;
+        var plan = List.of(
+                new Try(Lesson.MOVING, 0, "retry", r, b), new Try(Lesson.MOVING, 0, "good", r, m),
+                new Try(Lesson.MOVING, 1, "retry", r, m), new Try(Lesson.MOVING, 1, "good", r, b),
+                new Try(Lesson.DOORS, 0, "retry", r, b), new Try(Lesson.DOORS, 0, "good", r, m),
+                new Try(Lesson.DOORS, 1, "retry", r, m), new Try(Lesson.DOORS, 1, "good", r, b),
+                new Try(Lesson.SPECIAL_CELLS, 0, "door", r, b), new Try(Lesson.SPECIAL_CELLS, 0, "good", r, m),
+                new Try(Lesson.SPECIAL_CELLS, 1, "retry", r, m), new Try(Lesson.SPECIAL_CELLS, 1, "good", r, b),
+                new Try(Lesson.CARDS, 0, "safe", r, b), new Try(Lesson.CARDS, 0, "good", r, m),
+                new Try(Lesson.CARDS, 1, "retry", r, b), new Try(Lesson.CARDS, 1, "good", r, m),
+                new Try(Lesson.CARDS, 2, "save", r, b), new Try(Lesson.CARDS, 2, "good", r, m),
+                new Try(Lesson.POWERS, 0, "retry", r, m), new Try(Lesson.POWERS, 0, "good", p, r, m),
+                new Try(Lesson.POWERS, 1, "retry", p, r), new Try(Lesson.POWERS, 1, "good", r),
+                new Try(Lesson.WINNING, 0, "retry", r, b), new Try(Lesson.WINNING, 0, "good", r, m, r),
+                new Try(Lesson.WINNING, 1, "retry", p), new Try(Lesson.WINNING, 1, "good", r, m, r, m, r, r));
+        Files.createDirectories(output.toPath().resolve(pass));
+        fx(() -> {
+            sizes("home-new");
+            click("Learn to Play");
+            capture("learn-new", 1280, 720, 1);
+            ((ButtonBase) root().lookup("#lesson-MOVING")).fire();
+        });
+        StringBuilder log = new StringBuilder("lesson,scene,answer,good,seconds,text\n");
+        Map<Lesson, Double> time = new EnumMap<>(Lesson.class);
+        for (int i = 0; i < plan.size(); i++) {
+            Try step = plan.get(i);
+            await(() -> controller() != null && controller().lesson() != null && controller().lesson().lesson() == step.lesson()
+                    && controller().lesson().scene() == step.scene() && controller().lesson().feedback() == null && ready());
+            var c = controller();
+            var run = on(c::lesson);
+            String shot = "lesson-" + (step.lesson().ordinal() + 1) + "-" + (step.scene() + 1);
+            long started = System.nanoTime();
+            if (step.name().equals("good")) fx(() -> capture(shot + "-start", 1280, 720, 1));
+            for (KeyCode k : step.keys()) {
+                await(() -> ready() && c.lesson().feedback() == null);
+                if (step.name().equals("good") && on(() -> c.game().getChoice() != null && c.game().getTurnNumber() == 1))
+                    fx(() -> { capture(shot + "-choice", 1280, 720, 1); capture(shot + "-choice", 1080, 612, 1); });
+                fx(() -> key(k));
+            }
+            await(() -> run.feedback() != null && !c.resolving());
+            double seconds = (System.nanoTime() - started) / 1e9;
+            if (step.name().equals("good")) time.merge(step.lesson(), seconds, Double::sum);
+            log.append(step.lesson()).append(',').append(step.scene() + 1).append(',').append(step.name()).append(',')
+                    .append(run.feedback().good()).append(',').append("%.1f".formatted(seconds)).append(",\"")
+                    .append(run.text().replace('\n', ' ')).append("\"\n");
+            fx(() -> {
+                check(visibleText(run.text()), step.lesson() + " " + (step.scene() + 1) + " " + step.name() + " explains itself");
+                check(!step.name().equals("good") || run.feedback().good(), "  and the good answer is praised");
+                capture(shot + "-" + step.name(), 1280, 720, 1);
+                for (KeyCode k : List.of(KeyCode.R, KeyCode.M, KeyCode.B, KeyCode.P)) key(k);
+                check(controller() == c, "game keys do nothing after the outcome");
+            });
+            boolean last = i == plan.size() - 1;
+            boolean again = !last && plan.get(i + 1).lesson() == step.lesson() && plan.get(i + 1).scene() == step.scene();
+            fx(() -> key(again ? KeyCode.A : KeyCode.N));
+        }
+        Files.writeString(output.toPath().resolve("lessons.csv"), log);
+        System.out.println("  seconds of play per lesson, without reading: " + time);
+        for (var entry : time.entrySet()) check(entry.getValue() < 45, entry.getKey() + " plays in " + Math.round(entry.getValue()) + " s");
+        fx(() -> {
+            check(visibleText("All six lessons done"), "the list shows all six done");
+            check(Settings.CURRENT.lessons.size() == 6, "progress is stored");
+            sizes("learn-done");
+            ((ButtonBase) root().lookup("#lesson-POWERS")).fire();
+        });
+        await(this::ready);
+        fx(() -> {
+            check(controller().lesson().lesson() == Lesson.POWERS, "a finished lesson replays from the list");
+            click("Skip lesson");
+        });
+        await(this::ready);
+        fx(() -> {
+            check(controller().lesson().lesson() == Lesson.WINNING, "Skip opens the next lesson");
+            key(KeyCode.ESCAPE);
+            capture("lesson-paused", 1280, 720, 1);
+            click("All lessons");
+            check(root().lookup("#learn") != null, "the pause menu returns to the list");
+            click("Practice match against Easy");
+        });
+        practice();
+        Settings.CURRENT.flush();
+        check(new Settings(game.progress.Storage.home().resolve("playback.properties")).lessons.size() == 6, "progress is on disk");
+    }
+
+    private void practice() throws Exception {
+        await(() -> controller() != null && controller().practice() && ready());
+        var c = controller();
+        fx(() -> {
+            sizes("practice");
+            check(visibleText("Press N when you want a hint."), "no hint before it is asked for");
+            check(!c.canSave(), "practice is not saved");
+            key(KeyCode.N);
+            check(!visibleText("Press N when you want a hint."), "N shows a hint");
+            capture("practice-hint", 1280, 720, 1);
+        });
+        boolean costly = false, choice = false;
+        var advisor = ComputerPlayer.create(Difficulty.MEDIUM, 99, Budget.INTERACTIVE);
+        while (true) {
+            await(() -> c.game().getWinner() != null || ready(), 120_000);
+            if (c.game().getWinner() != null) break;
+            if (!costly) {
+                var pending = on(() -> c.game().getChoice());
+                if (pending != null) {
+                    if (!choice) {
+                        fx(() -> { key(KeyCode.N); capture("practice-choice-hint", 1280, 720, 1); });
+                        choice = true;
+                    }
+                    Game.Action bad = on(() -> List.of(Game.Action.MOVE, Game.Action.BRAKE).stream()
+                            .filter(a -> game.ai.Coach.costly(c.game(), a) != null).findFirst().orElse(null));
+                    if (bad != null) {
+                        fx(() -> key(keyFor(bad)));
+                        await(() -> !c.resolving());
+                        fx(() -> {
+                            check(visibleText("That was costly"), "a costly move is explained");
+                            capture("practice-costly", 1280, 720, 1);
+                        });
+                        costly = true;
+                        continue;
+                    }
+                }
+            }
+            humanStep(advisor);
+        }
+        await(() -> visibleText("Practice again"));
+        fx(() -> {
+            check(visibleText("Practice matches are not counted"), "the result says it is not counted");
+            check(game.progress.Profile.load().played() == 0, "statistics are untouched");
+            sizes("practice-result");
+            click("Practice again");
+        });
+        await(() -> controller() != c && ready());
+        fx(() -> {
+            click("Turn hints off");
+            check(root().lookup("#coach") == null && !Settings.CURRENT.practiceHints, "hints turn off");
+            capture("practice-no-hints", 1280, 720, 1);
+            key(KeyCode.ESCAPE);
+            click("Home");
+        });
+    }
+
     // ------------------------------------------------------------------ stress
 
     private int accepted(GameController c) throws Exception { return on(() -> c.snapshot().actions().size()); }
@@ -581,7 +730,7 @@ public final class PlaytestCheck extends Application {
                 if (focus instanceof Labeled l) reached.add(l.getText());
             }
             System.out.println("  tab order " + reached);
-            check(reached.containsAll(List.of("Play", "How to play", "Statistics", "Achievements", "Settings", "Credits", "Exit")),
+            check(reached.containsAll(List.of("Play", "Learn to Play", "How to play", "Statistics", "Achievements", "Settings", "Credits", "Exit")),
                     "Tab reaches every Home control");
             while (!(stage.getScene().getFocusOwner() instanceof Labeled l && "Play".equals(l.getText()))) tab(false);
             stage.toFront();
@@ -893,6 +1042,7 @@ public final class PlaytestCheck extends Application {
         if (args.size() > 2) pass = args.get(2);
         switch (phase) {
             case "tour" -> tour();
+            case "lessons" -> lessons();
             case "matches" -> matches();
             case "stress" -> stress();
             case "crash" -> crash();

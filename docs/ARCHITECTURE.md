@@ -7,7 +7,7 @@ flowchart LR
     gui["game.gui<br/>JavaFX controller, views,<br/>art components, sound"] --> engine
     gui --> ai
     gui --> progress
-    progress["game.progress<br/>saves, statistics,<br/>achievements, guided match"] --> engine
+    progress["game.progress<br/>saves, statistics,<br/>achievements, lessons"] --> engine
     ai["game.ai<br/>Easy, Medium, Hard"] --> engine
     sim["game.sim<br/>balance simulator, reports"] --> ai
     sim --> engine
@@ -19,7 +19,7 @@ flowchart LR
 | `game.engine` (+ `cards`, `cells`, `monsters`, `dataloader`, `exceptions`) | 36 | The only place rules live: legality, turn order, movement, tile effects, energy, cards, statuses, win check, events, snapshots. |
 | `game.ai` | 8 | Three computer players behind one abstract class, plus deterministic budgets and cancellable decisions. |
 | `game.sim` | 9 | Seeded headless experiments, matchup designs, event-ledger audit, JSON and Markdown reports, decision timing. |
-| `game.progress` | 6 | Versioned, checksummed storage; saved matches; statistics and achievements; the scripted guided match. |
+| `game.progress` | 6 | Versioned, checksummed storage; saved matches; statistics and achievements; the six mini lessons. |
 | `game.gui` (+ `controller`, `view`, `factory`, `sound`) | 23 | JavaFX screens and components, input, animation of engine events, computer threading, music and effects. |
 
 ## Class diagram
@@ -218,13 +218,14 @@ Where object-oriented techniques do real work:
 stateDiagram-v2
     [*] --> Home
     Home --> Setup: Play
-    Home --> Guided: Start the guided match
+    Home --> Lessons: Learn to Play
     Home --> Match: Continue (restore checked)
     Home --> Help: How to play
     Home --> Stats: Statistics / Achievements
     Home --> Settings
     Setup --> Match: Start (mode, monsters, opponent, first seat)
-    Guided --> Match: scripted seed, nine lessons
+    Lessons --> Lessons: play, try again, next, skip
+    Lessons --> Match: practice against Easy
 
     state Match {
         [*] --> BeforeRoll

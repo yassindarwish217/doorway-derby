@@ -3,6 +3,8 @@ package game.sim;
 import game.engine.*;
 import game.engine.monsters.MonsterClass;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
@@ -228,5 +230,31 @@ class SimulatorTest {
         }
         assertTrue(Math.abs(report.teamDecisiveRate(Role.SCARER) - 0.5) <= 0.06);
         assertTrue(Math.abs(report.firstSeatDecisiveRate() - 0.5) <= 0.06);
+    }
+
+    /** Easy used to win 61 to 66 percent with a Dasher; no class may run away on the simplest level. */
+    @ParameterizedTest
+    @ValueSource(strings = {"CLASSIC", "STRATEGY", "QUICK"})
+    void easyBalanceGate(String mode) throws Exception {
+        Experiment e = experiment(Rules.named(mode), Experiment.Design.MATRIX, Experiment.Roster.BOTH, 200, 36_000_001L,
+                Strategy.EASY, null, 1000);
+        Report report = new Report(e, e.run(content()));
+        System.out.println(BalanceSimulator.line("easy gate " + mode, report));
+        assertEquals(0, report.anomalies());
+        for (MonsterClass type : MonsterClass.values()) {
+            double rate = report.classDecisiveRate(type);
+            assertTrue(rate >= 0.40 && rate <= 0.60, type + " " + rate);
+        }
+    }
+
+    /** The second seat's extra energy pays for the lost tempo of a short race, without overpaying it. */
+    @ParameterizedTest
+    @ValueSource(strings = {"EASY", "MEDIUM"})
+    void quickSeatGate(String level) throws Exception {
+        Experiment e = experiment(Rules.QUICK, Experiment.Design.SAMPLED, Experiment.Roster.BOTH, 4000, 36_000_001L,
+                Strategy.parse(level), null, 1000);
+        Report report = new Report(e, e.run(content()));
+        System.out.println(BalanceSimulator.line("seat gate " + level, report));
+        assertEquals(0.5, report.firstSeatDecisiveRate(), 0.025);
     }
 }

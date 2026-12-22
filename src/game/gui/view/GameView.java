@@ -20,7 +20,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.EnumSet;
 import java.util.List;
-import game.progress.Tutorial;
+import game.progress.Lesson;
 
 import static game.engine.Game.Action.*;
 import static game.gui.Settings.CURRENT;
@@ -56,13 +56,13 @@ public final class GameView {
     private final Button legend = button("Legend  L", "small", this::legend);
     private final Label coachTitle = label("", "heading");
     private final Label coachText = wrapped("", "explanation");
-    private final Label coachStep = label("", "turn");
     private final Label coachCount = label("", "secondary");
-    private final Deque<Tutorial.Lesson> lessons = new ArrayDeque<>();
-    private final Button nextTip = button("Next tip  N", "small", this::nextLesson);
-    private HBox coach;
+    private final StackPane coachMark = new StackPane();
+    private final HBox coachButtons = row(8);
+    private final Button hint = button("Hint  N", "small", () -> next());
+    private final Button nextStep = button("", "small", () -> next());
+    private final Button retry = button("Try again  A", "small", () -> again());
     private javafx.beans.binding.BooleanBinding tipsRoom, coachRoom;
-    private int shownLessons;
     private final TurnPlayback playback;
     private final EnumSet<KeyCode> pressed = EnumSet.noneOf(KeyCode.class);
     private Game.Choice shownChoice;
@@ -76,8 +76,10 @@ public final class GameView {
         this.record = record;
         if (game.getTurnNumber() > 1) recent.setText("Match in progress.");
         board = new RaceBoard(game, this::inspect);
-        first = new PortraitPanel(controller.firstSeat(), game.getRules(), controller.seatName(controller.firstSeat()));
-        second = new PortraitPanel(controller.secondSeat(), game.getRules(), controller.seatName(controller.secondSeat()));
+        first = new PortraitPanel(controller.firstSeat(), game.getRules(), controller.seatName(controller.firstSeat()),
+                () -> game.finishToll(controller.firstSeat()));
+        second = new PortraitPanel(controller.secondSeat(), game.getRules(), controller.seatName(controller.secondSeat()),
+                () -> game.finishToll(controller.secondSeat()));
         roll = button("", "primary", controller::handleRollDice);
         power = button("Power  P", "power", controller::handleUsePowerup);
         move = button("", "move", controller::handleMove);
@@ -121,11 +123,10 @@ public final class GameView {
         center.setPadding(new Insets(8, 16, 12, 16));
         center.setMaxWidth(1840);
         table.setCenter(center);
-        if (controller.tutorial() != null) {
-            coach = coachStrip();
-            table.setBottom(coach);
-            teach(controller.tutorial().opening());
-        } else if (CURRENT.tips && !CURRENT.firstMatchDone && !controller.restored()) {
+        if (controller.lesson() != null || controller.practice() && CURRENT.practiceHints) {
+            table.setBottom(coachStrip());
+            coach(null);
+        } else if (CURRENT.tips && !controller.practice() && !CURRENT.firstMatchDone && !controller.restored()) {
             // Tips are optional: on short windows the board keeps the room and hints stay in the tooltips.
             HBox tips = tipStrip();
             tipsRoom = roomy();
@@ -243,19 +244,11 @@ public final class GameView {
                     ? "Move via " + route(choice.moveRoute()) + "   ·   Brake via " + route(choice.brakeRoute())
                     : "Move the full distance or brake one cell early.");
         }
-        Tutorial guide = controller.tutorial();
-        if (guide != null) {
-            Game.Action wanted = guide.expected();
-            roll.setDisable(cpu || wanted != ROLL);
-            power.setDisable(cpu || wanted != POWER);
-            move.setDisable(cpu || wanted != MOVE);
-            brake.setDisable(cpu || wanted != BRAKE);
-            coachStep.setText(guide.instruction());
-            prompt.setText(cpu ? "The practice rival is moving." : guide.instruction());
-            if (!cpu && focusAction) (wanted == POWER ? power : wanted == BRAKE ? brake : choice == null ? roll : move).requestFocus();
-            else if (cpu && focusAction) pause.requestFocus();
+        if (controller.lesson() != null) {
+            lesson(controller.lesson(), cpu, focusAction);
             return;
         }
+        hint.setDisable(cpu);
         if (cpu) {
             if (focusAction) pause.requestFocus();
             prompt.setText("Computer (" + controller.getDifficulty() + ") is thinking…");
@@ -264,45 +257,91 @@ public final class GameView {
         }
     }
 
-    private HBox coachStrip() {
-        var next = nextTip;
-        next.setFocusTraversable(false);
-        next.setDisable(true);
-        var skipTutorial = button("Skip guided match", "small", controller::skipTutorial);
-        skipTutorial.setFocusTraversable(false);
-        skipTutorial.setMinWidth(Region.USE_PREF_SIZE);
-        next.setMinWidth(Region.USE_PREF_SIZE);
-        next.setMaxWidth(Double.MAX_VALUE);
-        skipTutorial.setMaxWidth(Double.MAX_VALUE);
-        VBox copy = new VBox(4, row(10, coachTitle, coachCount), coachText, coachStep);
-        copy.setAlignment(Pos.CENTER_LEFT);
-        ((HBox) copy.getChildren().get(0)).setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(copy, Priority.ALWAYS);
-        copy.setMaxWidth(Double.MAX_VALUE);
-        var stacked = new VBox(8, next, skipTutorial);
-        var side = row(8);
-        HBox strip = row(16, Symbol.FINISH.draw(34), copy, stacked);
-        // Short windows keep the lesson title and the next step on one band; the full lesson stays in the tooltip.
-        coachRoom = roomy();
-        var roomy = coachRoom;
-        roomy.addListener((obs, old, room) -> {
-            var buttons = room ? stacked : side;
-            buttons.getChildren().setAll(next, skipTutorial);
-            strip.getChildren().set(2, buttons);
-        });
-        if (!roomy.get()) {
-            side.getChildren().setAll(next, skipTutorial);
-            strip.getChildren().set(2, side);
+    /** A lesson scene keeps every legal button live: the learner decides, and the strip explains. */
+    private void lesson(Lesson.Run run, boolean cpu, boolean focusAction) {
+        Lesson.Feedback feedback = run.feedback();
+        coachText.setText(run.text());
+        coachMark.getChildren().setAll((feedback == null ? Symbol.ENERGY : feedback.good() ? Symbol.FINISH : Symbol.SPILL).draw(30));
+        coachText.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("result"), feedback != null);
+        if (feedback == null) {
+            coachButtons.getChildren().setAll(lessonButton("Skip lesson", controller::skipLesson), lessonButton("All lessons", controller::lessons));
+            prompt.setText(cpu ? "The rival is moving." : game.getChoice() != null ? "Blue is Move. Gold is Brake."
+                    : game.can(POWER) ? powerReason(game.getCurrent()) : "Your turn.");
+            if (cpu && focusAction) pause.requestFocus();
+            else if (focusAction) (game.getChoice() == null ? roll : move).requestFocus();
+            return;
         }
-        coachText.visibleProperty().bind(roomy);
-        coachText.managedProperty().bind(roomy);
-        strip.getChildren().get(0).visibleProperty().bind(roomy);
-        strip.getChildren().get(0).managedProperty().bind(roomy);
-        var lessonTip = new Tooltip();
-        lessonTip.textProperty().bind(coachText.textProperty());
-        lessonTip.setWrapText(true);
-        lessonTip.setMaxWidth(420);
-        Tooltip.install(copy, lessonTip);
+        for (Button action : List.of(roll, power, move, brake)) action.setDisable(true);
+        prompt.setText(feedback.good() ? "Nice." : "Try again or go on.");
+        Lesson next = run.lesson().next();
+        nextStep.setText((!run.last() ? "Next" : next != null ? "Next lesson" : "Finish") + "  N");
+        // The suggested step comes last and is highlighted: another try after a costly choice, else onward.
+        nextStep.pseudoClassStateChanged(PLAYABLE, feedback.good());
+        retry.pseudoClassStateChanged(PLAYABLE, !feedback.good());
+        coachButtons.getChildren().setAll(feedback.good() ? List.of(retry, nextStep) : List.of(nextStep, retry));
+        (feedback.good() ? nextStep : retry).requestFocus();
+    }
+
+    private static final javafx.css.PseudoClass PLAYABLE = javafx.css.PseudoClass.getPseudoClass("playable");
+
+    private Button lessonButton(String text, Runnable action) {
+        var button = button(text, "small", action);
+        button.setFocusTraversable(false);
+        button.setMinWidth(Region.USE_PREF_SIZE);
+        return button;
+    }
+
+    /** N: the next step after a scene, or a hint in the practice match. */
+    private void next() {
+        if (controller.practice()) controller.handleHint();
+        else if (lessonDone()) controller.nextScene();
+    }
+
+    private void again() { if (lessonDone()) controller.retryScene(); }
+
+    private boolean lessonDone() {
+        return controller.lesson() != null && controller.lesson().feedback() != null && !resolving();
+    }
+
+    /** Practice match: shows a hint the player asked for or earned with a costly move; null clears it. */
+    public void coach(String advice) {
+        if (!controller.practice()) return;
+        coachText.setText(advice != null ? advice : "Reach 99 with " + game.getRules().winningEnergy() + " energy.\nPress N when you want a hint.");
+        coachText.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("result"), advice != null);
+    }
+
+    private HBox coachStrip() {
+        boolean practice = controller.practice();
+        if (practice) {
+            coachTitle.setText("Practice match");
+            coachCount.setText("Not counted in statistics");
+            coachMark.getChildren().setAll(Symbol.ENERGY.draw(30));
+            hint.setFocusTraversable(false);
+            coachButtons.getChildren().setAll(hint, lessonButton("Turn hints off", () -> {
+                CURRENT.practiceHints = false;
+                CURRENT.save();
+                table.setBottom(null);
+                pause.requestFocus();
+            }));
+        } else {
+            Lesson.Run run = controller.lesson();
+            coachTitle.setText(run.lesson().title());
+            coachCount.setText("Lesson " + (run.lesson().ordinal() + 1) + " of " + Lesson.values().length
+                    + "  ·  step " + (run.scene() + 1) + " of " + run.lesson().scenes());
+        }
+        for (Button button : List.of(hint, nextStep, retry)) button.setMinWidth(Region.USE_PREF_SIZE);
+        HBox heading = row(10, coachTitle, coachCount);
+        heading.setAlignment(Pos.CENTER_LEFT);
+        // Short windows drop the heading; the two lines that matter always stay.
+        coachRoom = roomy();
+        heading.visibleProperty().bind(coachRoom);
+        heading.managedProperty().bind(coachRoom);
+        VBox copy = new VBox(2, heading, coachText);
+        copy.setAlignment(Pos.CENTER_LEFT);
+        copy.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(copy, Priority.ALWAYS);
+        coachText.setId("coach-text");
+        HBox strip = row(16, coachMark, copy, coachButtons);
         strip.getStyleClass().add("coach");
         strip.setId("coach");
         return strip;
@@ -314,8 +353,8 @@ public final class GameView {
     }
 
     private HBox tipStrip() {
-        var copy = wrapped("First match? L shows the board legend, C lists every card, H the history and Esc pauses with "
-                + "How to play. Hover any button or cell for a hint. The guided match on How to play teaches each rule by doing.", "explanation");
+        var copy = wrapped("First match? Learn to Play on Home teaches it in six short lessons. "
+                + "L explains the board, C the cards. Hover anything for a hint.", "explanation");
         HBox.setHgrow(copy, Priority.ALWAYS);
         copy.setMaxWidth(Double.MAX_VALUE);
         HBox strip = row(16, Symbol.ENERGY.draw(28), copy);
@@ -329,37 +368,6 @@ public final class GameView {
         strip.getStyleClass().add("coach");
         strip.setId("tips");
         return strip;
-    }
-
-    /** Queues lessons from the guided match; the newest topic is shown first. */
-    public void teach(List<Tutorial.Lesson> fresh) {
-        if (fresh.isEmpty()) return;
-        lessons.addAll(fresh);
-        nextLesson();
-    }
-
-    private void nextLesson() {
-        Tutorial.Lesson lesson = lessons.poll();
-        if (lesson == null) return;
-        coachTitle.setText(lesson.title());
-        coachText.setText(lesson.text());
-        int index = lesson.topic().ordinal() + 1;
-        coachCount.setText("Lesson " + ++shownLessons + " of " + Tutorial.Topic.values().length
-                + (lessons.isEmpty() ? "" : "  ·  " + lessons.size() + " more"));
-        if (coach != null) coach.setAccessibleText(lesson.title() + ". " + lesson.text() + " Topic " + index);
-        nextTip.setDisable(lessons.isEmpty());
-    }
-
-    /** The guided match asked for a different action: point at the instruction again. */
-    public void nudge() {
-        coachStep.setText("Not yet. " + controller.tutorial().instruction());
-        if (!CURRENT.reduced) {
-            var shake = new javafx.animation.TranslateTransition(javafx.util.Duration.millis(60), coachStep);
-            shake.setByX(6);
-            shake.setCycleCount(4);
-            shake.setAutoReverse(true);
-            shake.play();
-        }
     }
 
     private String route(java.util.List<Integer> cells) {
@@ -385,7 +393,7 @@ public final class GameView {
     private void shortcut(KeyEvent event) {
         if (event.isAltDown() || event.isMetaDown() || event.isControlDown()) return;
         if (switch (event.getCode()) {
-            case R, M, B, P, F, T, ENTER, SPACE, ESCAPE -> !pressed.add(event.getCode());
+            case R, M, B, P, F, T, N, A, ENTER, SPACE, ESCAPE -> !pressed.add(event.getCode());
             default -> false;
         }) {
             event.consume();
@@ -404,7 +412,8 @@ public final class GameView {
             case H -> history();
             case C -> cards();
             case L -> legend();
-            case N -> nextLesson();
+            case N -> next();
+            case A -> again();
             case T -> tactics();
             case R -> controller.handleRollDice();
             case P -> controller.handleUsePowerup();
@@ -416,6 +425,10 @@ public final class GameView {
     }
 
     private void pause() {
+        if (controller.lesson() != null) {
+            pauseLesson();
+            return;
+        }
         var resume = button("Resume", "primary", this::dismiss);
         var restart = button("Restart match", "secondary-action", controller::restartGame);
         var setup = button("Change setup", "secondary-action", controller::changeSetup);
@@ -431,7 +444,7 @@ public final class GameView {
                     resume.requestFocus();
                 }));
         Label saved = wrapped(controller.canSave() ? "Saved automatically after every turn, and again when you leave."
-                : "The guided match is not saved. Replay it from How to play.", "secondary");
+                : "Practice is not saved and not counted.", "secondary");
         saved.setId("save-status");
         var save = button("Save match", "secondary-action", () -> saved.setText(controller.save()));
         save.setDisable(!controller.canSave());
@@ -440,12 +453,24 @@ public final class GameView {
             controller.returnToMenu();
         });
         if (controller.canSave()) home.setTooltip(hint("Saves first, so Continue on Home resumes this exact turn."));
-        open(plate(482, label(controller.tutorial() != null ? "Guided match paused" : "Match paused", "hero"), turnCopy(),
+        open(plate(482, label(controller.practice() ? "Practice paused" : "Match paused", "hero"), turnCopy(),
                 resume, row(10, save, settings), saved, row(10, restart, setup),
                 row(10, help, home, button("Quit", "secondary-action", () -> {
                     if (controller.canSave()) controller.save();
                     stage.close();
                 }))), resume);
+    }
+
+    private void pauseLesson() {
+        var resume = button("Resume", "primary", this::dismiss);
+        var settings = button("Settings", "secondary-action", () -> SettingsView.open(stage, () -> {
+            showTable();
+            resume.requestFocus();
+        }));
+        open(plate(482, label("Lesson paused", "hero"), label(controller.lesson().lesson().title(), "detail"), resume,
+                row(10, button("Start step again", "secondary-action", controller::retryScene),
+                        button("All lessons", "secondary-action", controller::lessons)),
+                row(10, settings, button("Home", "secondary-action", controller::returnToMenu))), resume);
     }
 
     private Label turnCopy() {

@@ -57,20 +57,21 @@ final class SettingsView {
             CURRENT.tips = tips.isSelected();
             CURRENT.save();
         });
-        var tutorial = label(switch (CURRENT.tutorial) {
-            case DONE -> "Guided match completed";
-            case SKIPPED -> "Guided match skipped";
-            case STARTED -> "Guided match started · " + CURRENT.tutorialLessons + " of 9 lessons";
-            default -> "Guided match not started";
-        }, "secondary");
-        var reset = button("Show guided match again", "small", () -> {
-            CURRENT.tutorial = game.gui.Settings.Tutorial.NEW;
-            CURRENT.tutorialLessons = 0;
+        var learned = label("Learn to Play  ·  " + CURRENT.lessons.size() + " of " + game.progress.Lesson.values().length + " lessons done", "secondary");
+        var reset = button("Reset learning", "small", () -> {
+            CURRENT.lessons = java.util.Set.of();
             CURRENT.firstMatchDone = false;
             CURRENT.save();
             open(stage, back);
         });
-        reset.setTooltip(hint("Brings back the Home invitation and first-match tips. Statistics are not affected."));
+        reset.setId("reset-learning");
+        reset.setTooltip(hint("Clears the lesson ticks and brings back first-match tips. Statistics are not affected."));
+        var practice = new CheckBox("Practice match hints");
+        practice.setSelected(CURRENT.practiceHints);
+        practice.setOnAction(e -> {
+            CURRENT.practiceHints = practice.isSelected();
+            CURRENT.save();
+        });
         reduced.setTooltip(hint("Skips token, die and card animations and shows each result at once."));
         VBox panel = plate(640, label("Settings", "hero"),
                 section("Audio"),
@@ -84,7 +85,7 @@ final class SettingsView {
                 section("Display"),
                 row(16, full, label("F11 switches at any time", "secondary")),
                 section("Learning"),
-                row(16, tutorial, reset),
+                row(16, learned, reset, practice),
                 wrapped("Reduced motion shows results immediately. During play, press F to skip the current animation. "
                         + "Settings are saved on this computer only.", "secondary"),
                 done);

@@ -31,6 +31,7 @@ temp/
 
 # Local project brief, private snapshot and machine-specific audit output
 /MASTER_GOAL.md
+/docs/PROGRESS.md
 /output/
 /docs/baseline/start.tar.gz
 /docs/baseline/raw/**/matches.csv

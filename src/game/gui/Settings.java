@@ -1,5 +1,6 @@
 package game.gui;
 
+import game.progress.Lesson;
 import game.progress.Storage;
 
 import java.io.IOException;
@@ -8,23 +9,25 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Application-wide preferences: audio, display, animation, accessibility and tutorial progress.
+ * Application-wide preferences: audio, display, animation, accessibility and lesson progress.
  * Changes take effect immediately, including during playback. The file is versioned; every value is
  * validated and falls back on its own, so one bad entry never resets the rest. A file that cannot be
  * parsed at all is kept as {@code .damaged} before defaults are saved over it, and entries written by
- * a newer version are carried forward unchanged.
+ * a newer version are carried forward unchanged. So are the guided-match entries of version 1.0.0.
  */
 public final class Settings {
     public static final int VERSION = 2;
     /** Declared before CURRENT: static fields initialise in order, and CURRENT reads this set. */
     private static final Set<String> KNOWN = Set.of("version", "master", "music", "effects", "mute", "reduced",
-            "speed", "fullscreen", "largeText", "tips", "tutorial", "tutorialLessons", "firstMatchDone");
+            "speed", "fullscreen", "largeText", "tips", "practiceHints", "lessons", "firstMatchDone");
 
     public static final Settings CURRENT = new Settings(Path.of(System.getProperty("doorwayderby.settings",
             Storage.home().resolve("playback.properties").toString())));
@@ -35,9 +38,6 @@ public final class Settings {
         Pace(double rate) { this.rate = rate; }
         @Override public String toString() { return rate == .5 ? "0.5×" : (int) rate + "×"; }
     }
-
-    /** Guided match progress, separate from competitive statistics. */
-    public enum Tutorial { NEW, STARTED, SKIPPED, DONE }
 
     private final Path path;
     private final java.util.concurrent.ExecutorService writer = Executors.newSingleThreadExecutor(r -> {
@@ -54,9 +54,10 @@ public final class Settings {
     public volatile boolean fullscreen, largeText;
     /** Contextual first-match tips and hints. */
     public volatile boolean tips;
-    public volatile Tutorial tutorial;
-    /** Lessons the guided match has shown, at most nine. */
-    public volatile int tutorialLessons;
+    /** Hints in the practice match, on request and after a costly move. */
+    public volatile boolean practiceHints;
+    /** Mini lessons finished so far, in any order; separate from competitive statistics. */
+    public volatile Set<Lesson> lessons;
     /** A full match was finished at least once, so first-match guidance can step back. */
     public volatile boolean firstMatchDone;
     private volatile String notice = "";
@@ -86,13 +87,30 @@ public final class Settings {
         fullscreen = flag(data, "fullscreen", false);
         largeText = flag(data, "largeText", false);
         tips = flag(data, "tips", true);
-        tutorial = choice(Tutorial.class, data.getProperty("tutorial"), Tutorial.NEW);
-        tutorialLessons = level(data, "tutorialLessons", 0, 9, 0);
+        practiceHints = flag(data, "practiceHints", true);
+        lessons = lessons(data.getProperty("lessons", ""));
         firstMatchDone = flag(data, "firstMatchDone", false);
     }
 
     /** A sentence when the file was damaged or newer, else empty. */
     public String notice() { return notice; }
+
+    /** Names that are not lessons are skipped, so one bad entry never costs the others. */
+    private static Set<Lesson> lessons(String names) {
+        var done = EnumSet.noneOf(Lesson.class);
+        for (String name : names.split(",")) {
+            Lesson lesson = choice(Lesson.class, name, null);
+            if (lesson != null) done.add(lesson);
+        }
+        return Collections.unmodifiableSet(done);
+    }
+
+    public void finished(Lesson lesson) {
+        var done = EnumSet.of(lesson);
+        done.addAll(lessons);
+        lessons = Collections.unmodifiableSet(done);
+        save();
+    }
 
     private static int level(Properties data, String key, int min, int max, int fallback) {
         try {
@@ -130,8 +148,8 @@ public final class Settings {
         data.setProperty("fullscreen", Boolean.toString(fullscreen));
         data.setProperty("largeText", Boolean.toString(largeText));
         data.setProperty("tips", Boolean.toString(tips));
-        data.setProperty("tutorial", tutorial.name());
-        data.setProperty("tutorialLessons", Integer.toString(tutorialLessons));
+        data.setProperty("practiceHints", Boolean.toString(practiceHints));
+        data.setProperty("lessons", lessons.stream().map(Lesson::name).collect(java.util.stream.Collectors.joining(",")));
         data.setProperty("firstMatchDone", Boolean.toString(firstMatchDone));
         writer.execute(() -> {
             try {

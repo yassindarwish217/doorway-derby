@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class InvariantTest {
     static Stream<Arguments> configurations() {
-        return Stream.of(Rules.ORIGINAL, Rules.CLASSIC, Rules.STRATEGY, Rules.QUICK, Rules.TUTORIAL)
+        return Stream.of(Rules.ORIGINAL, Rules.CLASSIC, Rules.STRATEGY, Rules.QUICK)
                 .flatMap(rules -> Stream.of(Difficulty.values()).flatMap(level ->
                         Stream.of(Role.values()).map(side -> Arguments.of(rules, level, side))));
     }

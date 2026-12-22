@@ -145,15 +145,13 @@ class ComputerPlayerTest {
         assertEquals(ROLL, ComputerPlayer.create(Difficulty.HARD, 1, QUICK).choose(g));
     }
 
-    @Test void easyBuysOnlyWithAClearSurplusApartFromImpulses() throws Exception {
+    @Test void easyBuysOnlyWithAClearSurplus() throws Exception {
         Game g = game(MonsterClass.DASHER, MonsterClass.DYNAMO, Role.LAUGHER, 9);
         Fixtures.energy(g.getPlayer(), CLASSIC.winningEnergy() + CLASSIC.powerupCost());
         assertEquals(POWER, ComputerPlayer.create(Difficulty.EASY, 1).choose(g));
         Fixtures.energy(g.getPlayer(), CLASSIC.powerupCost());
-        int buys = 0;
         ComputerPlayer easy = ComputerPlayer.create(Difficulty.EASY, 3);
-        for (int i = 0; i < 400; i++) if (easy.choose(g) == POWER) buys++;
-        assertTrue(buys > 15 && buys < 70, "impulse buys " + buys);
+        for (int i = 0; i < 400; i++) assertEquals(ROLL, easy.choose(g));
     }
 
     // ---- Uncertainty ---------------------------------------------------------------------------

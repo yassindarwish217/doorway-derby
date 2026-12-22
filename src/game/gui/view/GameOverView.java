@@ -53,7 +53,7 @@ public final class GameOverView {
         score(scores, "Powers used", record.count(first, POWER), record.count(second, POWER));
         score(scores, "Doors opened", record.count(first, DOOR), record.count(second, DOOR));
         score(scores, "Peak energy", peak(record, first), peak(record, second));
-        Button rematch = button("Play again", "primary", controller::restartGame);
+        Button rematch = button(controller.practice() ? "Practice again" : "Play again", "primary", controller::restartGame);
         rematch.setDefaultButton(true);
         String name = controller.seatName(winner);
         VBox heading = new VBox(6, label(name.equals("You") ? "You win!" : name + " wins!", "hero"),
@@ -64,7 +64,8 @@ public final class GameOverView {
         var result = plate(outcome != null && !outcome.unlocked().isEmpty() ? 760 : 600,
                 mark, row(20, champion, heading), scores);
         if (outcome != null) result.getChildren().add(rewards(outcome));
-        result.getChildren().add(row(12, rematch, button("Change setup", "secondary-action", controller::changeSetup),
+        if (controller.practice()) result.getChildren().add(label("Practice matches are not counted in your statistics.", "secondary"));
+        result.getChildren().add(row(12, rematch, button(controller.practice() ? "Play a real match" : "Change setup", "secondary-action", controller::changeSetup),
                         button("Home", "secondary-action", controller::returnToMenu)));
         result.setSpacing(12);
         show(stage, new StackPane(result), false);

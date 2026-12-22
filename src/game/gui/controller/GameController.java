@@ -1,6 +1,7 @@
 package game.gui.controller;
 
 import game.ai.Budget;
+import game.ai.Coach;
 import game.ai.ComputerPlayer;
 import game.ai.Decision;
 import game.ai.Difficulty;
@@ -8,14 +9,14 @@ import game.engine.*;
 import game.engine.monsters.MonsterClass;
 import game.gui.view.GameOverView;
 import game.gui.view.GameView;
-import game.gui.view.ProgressViews;
+import game.gui.view.LearnView;
 import game.gui.view.StartView;
 import game.gui.view.SetupView;
 import game.progress.MatchSummary;
 import game.progress.Profile;
 import game.progress.SavedMatch;
 import game.progress.Storage;
-import game.progress.Tutorial;
+import game.progress.Lesson;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
@@ -71,7 +72,8 @@ public final class GameController {
     private final long computerSeed;
     private final List<Game.Action> actions = new ArrayList<>();
     private int computerDecisions;
-    private final Tutorial tutorial;
+    private final Lesson.Run lesson;
+    private final boolean practice;
     private final int restoredActions;
     /** The match most recently put on screen; read only by the desktop check drivers in docs. */
     static volatile GameController shown;
@@ -117,7 +119,7 @@ public final class GameController {
             if (!options.setup(saved.setup().seed()).equals(saved.setup()))
                 throw new IllegalStateException("the seats do not match the saved setup");
             new GameController(stage, restored.game(), options, saved.computerSeed(), saved.id(), saved.actions(),
-                    saved.computerDecisions(), MatchRecord.restored(restored.events(), saved.elapsedMillis()), null);
+                    saved.computerDecisions(), MatchRecord.restored(restored.events(), saved.elapsedMillis()), null, false);
             return true;
         } catch (IOException | RuntimeException failure) {
             showError(stage, "This saved match cannot be continued: " + failure.getMessage()
@@ -126,21 +128,38 @@ public final class GameController {
         }
     }
 
-    /** Starts the guided first match. */
-    public static boolean tutorial(Stage stage) {
+    /** Opens one scene of a mini lesson. */
+    public static boolean lesson(Stage stage, Lesson lesson, int scene) {
         try {
-            Game game = new Game(Content.load(), Tutorial.setup());
+            Lesson.Run run = lesson.start(Content.load(), scene);
+            Game game = run.game();
             var options = new MatchOptions(Role.SCARER, game.getPlayer().getMonster().type(),
-                    game.getOpponent().getMonster().type(), Difficulty.EASY, false, Tutorial.setup().rules(), "", "");
+                    game.getOpponent().getMonster().type(), Difficulty.EASY, false, game.getRules(), "", "");
             new GameController(stage, game, options, 0, UUID.randomUUID().toString(), List.of(), 0,
-                    new MatchRecord(), new Tutorial(game));
-            if (Settings.CURRENT.tutorial != Settings.Tutorial.DONE) Settings.CURRENT.tutorial = Settings.Tutorial.STARTED;
-            Settings.CURRENT.save();
+                    new MatchRecord(), run, false);
             return true;
         } catch (IOException | IllegalArgumentException ex) {
             showError(stage, "Failed to load game data:\n" + ex.getMessage());
             return false;
         }
+    }
+
+    /** The optional match after the lessons: a real Quick Match against Easy with hints, never counted or saved. */
+    public static boolean practice(Stage stage) {
+        try {
+            var options = new MatchOptions(Role.SCARER, MonsterClass.DYNAMO, null, Difficulty.EASY, false, Rules.QUICK, "", "");
+            var game = new Game(Content.load(), options.setup(ThreadLocalRandom.current().nextLong()));
+            practice(stage, game, options, ThreadLocalRandom.current().nextLong());
+            return true;
+        } catch (IOException | IllegalArgumentException ex) {
+            showError(stage, "Failed to load game data:\n" + ex.getMessage());
+            return false;
+        }
+    }
+
+    static GameController practice(Stage stage, Game game, MatchOptions options, long computerSeed) {
+        return new GameController(stage, game, options, computerSeed, UUID.randomUUID().toString(), List.of(), 0,
+                new MatchRecord(), null, true);
     }
 
     GameController(Stage stage, Game game, Difficulty difficulty) {
@@ -153,19 +172,20 @@ public final class GameController {
     }
 
     GameController(Stage stage, Game game, MatchOptions options, long computerSeed) {
-        this(stage, game, options, computerSeed, UUID.randomUUID().toString(), List.of(), 0, new MatchRecord(), null);
+        this(stage, game, options, computerSeed, UUID.randomUUID().toString(), List.of(), 0, new MatchRecord(), null, false);
     }
 
     private GameController(Stage stage, Game game, MatchOptions options, long computerSeed, String matchId,
-                           List<Game.Action> history, int decisions, MatchRecord record, Tutorial tutorial) {
+                           List<Game.Action> history, int decisions, MatchRecord record, Lesson.Run lesson, boolean practice) {
         this.options = options;
         this.stage = stage;
         this.matchId = matchId;
         this.computerSeed = computerSeed;
         this.record = record;
-        this.tutorial = tutorial;
+        this.lesson = lesson;
+        this.practice = practice;
         this.difficulty = options.difficulty();
-        this.computer = difficulty == null || tutorial != null ? null
+        this.computer = difficulty == null || lesson != null ? null
                 : ComputerPlayer.create(difficulty, computerSeed, Budget.INTERACTIVE);
         if (computer != null) computer.skip(decisions);
         computerDecisions = decisions;
@@ -182,12 +202,15 @@ public final class GameController {
     }
 
     public String seatName(Player seat) {
-        if (tutorial != null) return seat == firstSeat() ? "You" : "Practice rival";
+        if (lesson != null) return seat == firstSeat() ? "You" : "Rival";
         return options.seat(seat == firstSeat());
     }
 
-    /** The guided match, or null in a normal match. */
-    public Tutorial tutorial() { return tutorial; }
+    /** The lesson scene on screen, or null in a match. */
+    public Lesson.Run lesson() { return lesson; }
+
+    /** True in the practice match: hints are offered, and nothing is saved or counted. */
+    public boolean practice() { return practice; }
 
     /** True when this match was continued from a save. */
     public boolean restored() { return restoredActions > 0; }
@@ -201,7 +224,7 @@ public final class GameController {
     }
 
     public boolean isComputerTurn() {
-        return (computer != null || tutorial != null) && game.getCurrent() == secondSeat() && game.getWinner() == null;
+        return (computer != null || lesson != null) && game.getCurrent() == secondSeat() && game.getWinner() == null;
     }
 
     /** The computer difficulty, or null in local two-player. */
@@ -213,12 +236,12 @@ public final class GameController {
     /** Enables the human's legal actions, or starts the computer's next single command. */
     private void refresh() {
         view.refresh();
-        if (isComputerTurn()) think();
+        if (isComputerTurn() && !lessonOver()) think();
     }
 
     private void think() {
-        if (tutorial != null) {
-            Game.Command scripted = game.command(tutorial.expected());
+        if (lesson != null) {
+            Game.Command scripted = game.command(lesson.rivalAction());
             computerDelay.setDuration(STEP.multiply(1.6).divide(Math.max(1, Settings.CURRENT.pace.rate)));
             computerDelay.setOnFinished(event -> {
                 if (!current() || game.getTurnNumber() != scripted.turn()) return;
@@ -270,7 +293,7 @@ public final class GameController {
         paused = false;
         record.resumeClock();
         view.resumeEffects();
-        if ((thinking != null || tutorial != null) && computerDelay.getOnFinished() != null) computerDelay.play();
+        if ((thinking != null || lesson != null) && computerDelay.getOnFinished() != null) computerDelay.play();
     }
 
     /** Stops any pending computer work for this match; its answer will be discarded. */
@@ -295,12 +318,41 @@ public final class GameController {
 
     private void human(Game.Action action) {
         if (paused || view.resolving() || isComputerTurn() || !current()) return;
-        if (tutorial != null && action != tutorial.expected()) {
-            view.nudge();
-            return;
-        }
-        if (!game.can(action)) return;
+        if (lessonOver() || !game.can(action)) return;
+        // Judged before the move, on what the player could see then.
+        String advice = practice && Settings.CURRENT.practiceHints ? Coach.costly(game, action) : null;
         apply(game.command(action));
+        if (practice) view.coach(advice);
+    }
+
+    private boolean lessonOver() { return lesson != null && lesson.feedback() != null; }
+
+    /** The practice match hint, when the player asks for it. */
+    public void handleHint() {
+        if (!practice || !Settings.CURRENT.practiceHints || paused || view.resolving() || isComputerTurn() || !current()) return;
+        view.coach(Coach.hint(game));
+    }
+
+    /** Plays the same scene again from its start. */
+    public void retryScene() { leaveFor(() -> lesson(stage, lesson.lesson(), lesson.scene())); }
+
+    /** The next scene, the next lesson, or back to the lesson list after the last one. */
+    public void nextScene() {
+        if (!lesson.last()) leaveFor(() -> lesson(stage, lesson.lesson(), lesson.scene() + 1));
+        else skipLesson();
+    }
+
+    public void skipLesson() {
+        Lesson next = lesson.lesson().next();
+        if (next == null) lessons();
+        else leaveFor(() -> lesson(stage, next, 0));
+    }
+
+    public void lessons() { leaveFor(() -> LearnView.open(stage)); }
+
+    private void leaveFor(Runnable screen) {
+        close();
+        screen.run();
     }
 
     private void apply(Game.Command command) {
@@ -311,18 +363,12 @@ public final class GameController {
         }
         actions.add(command.action());
         record.record(result.events());
-        if (tutorial != null) {
-            view.teach(tutorial.accept(result.events()));
-            if (tutorial.taught().size() > Settings.CURRENT.tutorialLessons) {
-                Settings.CURRENT.tutorialLessons = tutorial.taught().size();
-                Settings.CURRENT.save();
-            }
-        }
+        if (lesson != null) lesson.accept(command.action(), command.actor(), result.events());
         view.play(result, this::settled);
     }
 
-    /** Saving is offered in normal matches; the guided match restarts instead. */
-    public boolean canSave() { return tutorial == null && game.getWinner() == null; }
+    /** Saving is offered in normal matches; lessons and practice never replace a saved match. */
+    public boolean canSave() { return lesson == null && !practice && game.getWinner() == null; }
 
     /**
      * The match as it stands after the last accepted command. A computer answer still being thought
@@ -338,7 +384,7 @@ public final class GameController {
 
     /** Saves from the pause menu. Returns a sentence for the player. */
     public String save() {
-        if (!canSave()) return "The guided match is not saved. Replay it any time from How to play.";
+        if (!canSave()) return "Lessons and practice are not saved.";
         try {
             Path kept = snapshot().save();
             return "Saved at turn " + game.getTurnNumber() + ". Continue from Home."
@@ -378,17 +424,16 @@ public final class GameController {
 
     private void settled() {
         if (!current()) return;
+        if (lessonOver()) {
+            if (lesson.last()) Settings.CURRENT.finished(lesson.lesson());
+            if (lesson.feedback().good()) Sound.PLAYER.cue(Sound.Cue.VICTORY);
+            view.refresh();
+            return;
+        }
         if (game.getWinner() != null) {
             record.stopClock();
             close();
-            if (tutorial != null) {
-                Settings.CURRENT.tutorial = Settings.Tutorial.DONE;
-                Settings.CURRENT.tutorialLessons = Tutorial.Topic.values().length;
-                Settings.CURRENT.save();
-                ProgressViews.tutorialComplete(stage, tutorial);
-                return;
-            }
-            new GameOverView(stage, game, record, this, finish());
+            new GameOverView(stage, game, record, this, practice ? null : finish());
             return;
         }
         autosave();
@@ -435,12 +480,15 @@ public final class GameController {
     }
 
     public void restartGame() {
-        if (tutorial != null) {
-            close();
-            tutorial(stage);
+        if (lesson != null) {
+            retryScene();
             return;
         }
-        if (start(stage, options)) {
+        if (practice) {
+            leaveFor(() -> practice(stage));
+            return;
+        }
+        if (start(stage, options.current())) {
             close();
             Sound.PLAYER.match(true);
         }
@@ -448,14 +496,7 @@ public final class GameController {
 
     public void changeSetup() {
         close();
-        new SetupView(stage, tutorial != null ? MatchOptions.defaults() : options);
-    }
-
-    /** Leaves the guided match and remembers that the player chose to skip it. */
-    public void skipTutorial() {
-        if (Settings.CURRENT.tutorial != Settings.Tutorial.DONE) Settings.CURRENT.tutorial = Settings.Tutorial.SKIPPED;
-        Settings.CURRENT.save();
-        returnToMenu();
+        new SetupView(stage, lesson != null || practice ? MatchOptions.defaults() : options.current());
     }
 
     public void returnToMenu() {

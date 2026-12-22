@@ -93,9 +93,27 @@ public final class Game {
             player.setEnergy(rules.startingEnergy());
             opponent.setEnergy(rules.startingEnergy());
         }
+        opponent.setEnergy(opponent.getEnergy() + rules.secondSeatEnergy());
         current = player;
         board = new Board(content.cells(), content.cards(),
                 roster.stream().map(m -> new Player(m, rules)).toList(), player, opponent, deck);
+    }
+
+    /** Where one racer stands in a prepared position. */
+    public record Spot(int cell, int energy, boolean shielded, int confusionTurns) {
+        public Spot(int cell, int energy) { this(cell, energy, false, 0); }
+    }
+
+    /**
+     * A match that opens in the middle of a race, for the lessons only. Everything after the opening
+     * is an ordinary match: same rules, same commands, dice and deck from the setup's seed.
+     */
+    public static Game prepared(Content content, Setup setup, Spot first, Spot second, List<Integer> usedDoors) {
+        Game game = new Game(content, setup);
+        game.player.take(first);
+        game.opponent.take(second);
+        usedDoors.forEach(game.board::activate);
+        return game;
     }
 
     private Player select(List<Monster> roster, Role side, MonsterClass type) {
@@ -214,6 +232,14 @@ public final class Game {
 
     /** Under a recharge rule, an underfunded monster on the finish recharges instead of rolling. */
     public boolean recharging(Player p) { return rules.finishRecharge() > 0 && p.atFinish() && !p.hasWon(); }
+
+    /** Energy the unopened finish door would take from this racer on arrival; 0 when it pays, is used or is shielded. */
+    public int finishToll(Player p) {
+        int finish = Constants.WINNING_POSITION;
+        if (p.atFinish() || p.isShielded() || board.isActivated(finish)
+                || !(board.getCellByIndex(finish) instanceof game.engine.cells.DoorCell door) || door.getRole() == p.getRole()) return 0;
+        return door.getEnergy() * rules.opposingDoorPenaltyPercent() / 100;
+    }
 
     public Command command(Action action) { return new Command(current, turn, action); }
 

@@ -2,6 +2,7 @@ package game.ai;
 
 import game.engine.Game;
 import game.engine.Player;
+import game.engine.monsters.MonsterClass;
 
 import java.util.List;
 import java.util.SplittableRandom;
@@ -11,15 +12,16 @@ import java.util.SplittableRandom;
  *
  * <ul>
  *   <li>Move or brake: stop where the energy changes most in its favour right now (its own fresh door
- *       pays, the other team's door costs); the full move on a tie. One time in four it picks at random.</li>
- *   <li>Power: only with a clear surplus (enough to win left after paying), plus an occasional impulse
- *       buy on the way (never while recharging on the finish).</li>
+ *       pays, the other team's door costs); the full move on a tie. One time in four it picks at random. With a Dasher, whose long moves are
+ *       harder to judge, it is three times in four: this rule alone suited the Dasher far better than
+ *       the other classes.</li>
+ *   <li>Power: only with a clear surplus (enough to win left after paying).</li>
  * </ul>
  * It never looks at the rival or ahead, so it misses threats and plans nothing.
  */
 final class EasyPlayer extends ComputerPlayer {
     static final double SLIP = 0.25;
-    static final double IMPULSE = 0.1;
+    static final double DASHER_SLIP = 0.75;
 
     EasyPlayer(long seed, Budget budget) { super(Difficulty.EASY, seed, budget); }
 
@@ -27,7 +29,8 @@ final class EasyPlayer extends ComputerPlayer {
     Game.Action decide(Game view, SplittableRandom random, Decision control) {
         Game.Choice choice = view.getChoice();
         if (choice != null) {
-            if (random.nextDouble() < SLIP) return random.nextBoolean() ? Game.Action.MOVE : Game.Action.BRAKE;
+            boolean dasher = view.getCurrent().getMonster().type() == MonsterClass.DASHER;
+            if (random.nextDouble() < (dasher ? DASHER_SLIP : SLIP)) return random.nextBoolean() ? Game.Action.MOVE : Game.Action.BRAKE;
             return energyAt(view, choice.brakeRoute()) > energyAt(view, choice.moveRoute())
                     ? Game.Action.BRAKE : Game.Action.MOVE;
         }
@@ -35,10 +38,8 @@ final class EasyPlayer extends ComputerPlayer {
             return view.getCurrent().heldCard().isLucky() ? Game.Action.PLAY_CARD : Game.Action.TRADE_CARD;
         if (!view.can(Game.Action.POWER)) return Game.Action.ROLL;
         Player me = view.getCurrent();
-        boolean surplus = me.getEnergy() >= view.getRules().powerupCost() + view.getRules().winningEnergy();
-        if (surplus) return Game.Action.POWER;
-        // Impulse buys happen on the way, never while waiting for energy on the finish.
-        return !view.recharging(me) && random.nextDouble() < IMPULSE ? Game.Action.POWER : Game.Action.ROLL;
+        return me.getEnergy() >= view.getRules().powerupCost() + view.getRules().winningEnergy()
+                ? Game.Action.POWER : Game.Action.ROLL;
     }
 
     /** Energy change from the tile a route ends on, the only thing Easy looks at. */

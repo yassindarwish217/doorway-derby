@@ -6,7 +6,6 @@ import game.gui.Settings;
 import game.progress.Profile;
 import game.progress.SavedMatch;
 import game.progress.Storage;
-import game.progress.Tutorial;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.geometry.Bounds;
@@ -32,8 +31,8 @@ import java.util.function.BooleanSupplier;
 /**
  * Native JavaFX walk through Goal 09, in separate processes so that "relaunch" is real:
  * <ol>
- *   <li>{@code first}: fresh profile, Home without Continue, guided match with a wrong key, skip and
- *       replay, full guided match to its closing screen, then a Classic match against Medium that is
+ *   <li>{@code first}: fresh profile, Home without Continue, How to play and its details, one mini
+ *       lesson out of order with a wrong key and a pause, then a Classic match against Medium that is
  *       saved from the pause menu and left with Save &amp; Home and Quit.</li>
  *   <li>{@code second}: a new process continues the save, checks the restored state, plays to the
  *       end, and visits results, statistics, achievements, settings, legend, help and larger text.</li>
@@ -162,61 +161,43 @@ public final class ProgressCheck extends Application {
             check(control("Play") != null, "Home shows Play");
             check(has("Continue") && root().lookup("#continue").isDisabled(), "Continue is disabled on a fresh profile");
             check(text("continue-note").contains("saves after every turn"), "Home explains why Continue is unavailable");
-            check(has("Start the guided match"), "first launch invites the guided match");
+            check(has("Learn to Play"), "Home offers Learn to Play");
             sizes("home-first");
-            click("Start the guided match");
-        });
-        await(() -> controller() != null && controller().tutorial() != null && !controller().resolving());
-        fx(() -> {
-            check(root().lookup("#coach") != null, "coach strip is shown");
-            check(visibleText("Moving"), "the first lesson teaches movement");
-            check(Settings.CURRENT.tutorial == Settings.Tutorial.STARTED, "tutorial progress is STARTED");
-            capture("tutorial-start", 1280, 720, 1);
-            capture("tutorial-compact", 1080, 612, 1);
-            key(KeyCode.P);
-            check(visibleText("Not yet."), "a different key is refused with a nudge");
-            check(controller().game().getTurnNumber() == 1 && controller().game().getLastDiceRoll() == 0, "the nudge changed nothing");
-            key(KeyCode.ESCAPE);
-            check(visibleText("Guided match paused"), "guided match pauses");
-            check(root().lookupAll("*").stream().anyMatch(n -> n instanceof Button b && "Save match".equals(b.getText()) && b.isDisabled()),
-                    "saving is disabled in the guided match");
-            capture("tutorial-pause", 1280, 720, 1);
-            click("Resume");
-            click("Skip guided match");
-            check(Settings.CURRENT.tutorial == Settings.Tutorial.SKIPPED, "skipping is remembered");
-            check(!has("Start the guided match"), "the invitation is gone after skipping");
             click("How to play");
             capture("help", 1280, 720, 1);
-            check(has("Guided match") && has("Board legend"), "How to play offers replay and legend");
+            check(has("Learn to Play") && has("More details"), "How to play offers the lessons and the full rules");
+            click("More details");
             click("Board legend");
             sizes("legend");
             click("Back");
-            click("Guided match");
+            click("Back");
+            click("Learn to Play");
+            capture("learn", 1280, 720, 1);
+            ((javafx.scene.control.ButtonBase) root().lookup("#lesson-DOORS")).fire();
         });
-        await(() -> controller() != null && controller().tutorial() != null && !controller().resolving());
-        boolean shotChoice = false, shotPower = false, shotStatus = false;
-        long started = System.nanoTime();
-        for (int i = 0; i < 400; i++) {
-            await(() -> controller() == null || controller().tutorial() == null || controller().game().getWinner() != null
-                    || (!controller().resolving() && !controller().isComputerTurn()));
-            if (controller() == null || controller().game().getWinner() != null) break;
-            Game.Action next = on(() -> controller().tutorial().expected());
-            boolean choice = on(() -> controller().game().getChoice() != null);
-            if (choice && !shotChoice) { fx(() -> capture("tutorial-choice", 1280, 720, 1)); shotChoice = true; }
-            if (next == Game.Action.POWER && !shotPower) { fx(() -> capture("tutorial-power", 1366, 768, 1)); shotPower = true; }
-            boolean frozen = on(() -> controller().game().getOpponent().isFrozen());
-            if (frozen && !shotStatus) { fx(() -> capture("tutorial-status", 1280, 720, 1)); shotStatus = true; }
-            fx(() -> key(keyFor(next)));
-        }
-        await(() -> visibleText("Guided match complete"));
-        System.out.printf("  guided match finished in %.1f s%n", (System.nanoTime() - started) / 1e9);
+        await(() -> controller() != null && controller().lesson() != null && !controller().resolving());
         fx(() -> {
-            check(Settings.CURRENT.tutorial == Settings.Tutorial.DONE, "tutorial DONE is stored");
-            check(Settings.CURRENT.tutorialLessons == 9, "all nine lessons reached");
-            check(Profile.load().played() == 0, "the guided match is not counted in statistics");
-            sizes("tutorial-done");
+            check(root().lookup("#coach") != null, "the lesson strip is shown");
+            capture("lesson-start", 1280, 720, 1);
+            capture("lesson-compact", 1080, 612, 1);
+            key(KeyCode.M);
+            check(controller().game().getLastDiceRoll() == 0, "Move before the roll changes nothing");
+            key(KeyCode.ESCAPE);
+            check(visibleText("Lesson paused"), "a lesson pauses");
+            click("Resume");
+        });
+        for (KeyCode code : new KeyCode[]{KeyCode.R, KeyCode.M, KeyCode.N, KeyCode.R, KeyCode.B}) {
+            await(() -> !controller().resolving() && !(code != KeyCode.N && controller().isComputerTurn()));
+            fx(() -> key(code));
+        }
+        await(() -> Settings.CURRENT.lessons.contains(game.progress.Lesson.DOORS));
+        await(() -> !controller().resolving());
+        fx(() -> {
+            check(Settings.CURRENT.lessons.size() == 1, "a lesson played out of order is stored on its own");
+            check(Profile.load().played() == 0, "lessons are not counted in statistics");
+            key(KeyCode.ESCAPE);
             click("Home");
-            check(!has("Start the guided match"), "Home invitation hidden after completion");
+            check(has("Learn to Play"), "Learn to Play stays on Home");
             click("Play");
             check(root().lookup("#replace-note") == null, "no replacement warning without a save");
             click("Mode rules");
@@ -224,7 +205,7 @@ public final class ProgressCheck extends Application {
             click("Back");
             click("Start match");
         });
-        await(() -> controller() != null && controller().tutorial() == null);
+        await(() -> controller() != null && controller().lesson() == null);
         check(on(() -> visibleText("First match?")), "first-match tips are shown");
         fx(() -> {
             capture("first-match-tips", 1280, 720, 1);

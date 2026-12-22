@@ -40,7 +40,8 @@ final class Energy {
     }
 
     private boolean blocked(Player target, String reason) {
-        if (!target.shielded) return false;
+        // Nothing to lose means nothing to block: the shield stays up for the next real loss.
+        if (!target.shielded || rules.keepIdleShield() && target.getEnergy() == 0) return false;
         target.shielded = false;
         events.add(new GameEvent(BLOCK, target.getName(), 1, 0, reason));
         return true;
