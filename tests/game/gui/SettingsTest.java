@@ -1,10 +1,12 @@
 package game.gui;
 
+import game.progress.Lesson;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -21,8 +23,10 @@ class SettingsTest {
         original.fullscreen = true;
         original.largeText = true;
         original.tips = false;
-        original.tutorial = Settings.Tutorial.SKIPPED;
-        original.tutorialLessons = 4;
+        original.practiceHints = false;
+        original.finished(Lesson.WINNING);
+        original.finished(Lesson.DOORS);
+        original.finished(Lesson.DOORS);
         original.firstMatchDone = true;
         original.finish();
         var restored = new Settings(file);
@@ -35,8 +39,8 @@ class SettingsTest {
         assertTrue(restored.fullscreen);
         assertTrue(restored.largeText);
         assertFalse(restored.tips);
-        assertEquals(Settings.Tutorial.SKIPPED, restored.tutorial);
-        assertEquals(4, restored.tutorialLessons);
+        assertFalse(restored.practiceHints);
+        assertEquals(Set.of(Lesson.DOORS, Lesson.WINNING), restored.lessons);
         assertTrue(restored.firstMatchDone);
         assertTrue(restored.notice().isEmpty());
         assertTrue(Files.readString(file).contains("version=2"));
@@ -46,19 +50,34 @@ class SettingsTest {
         var settings = new Settings(dir.resolve("none.properties"));
         assertTrue(settings.tips);
         assertFalse(settings.fullscreen || settings.largeText || settings.reduced || settings.muted);
-        assertEquals(Settings.Tutorial.NEW, settings.tutorial);
+        assertTrue(settings.practiceHints);
+        assertTrue(settings.lessons.isEmpty());
         assertTrue(settings.notice().isEmpty());
     }
 
     @Test void oneBadEntryNeverResetsTheOthers(@TempDir Path dir) throws Exception {
         var file = dir.resolve("mixed.properties");
-        Files.writeString(file, "version=1\nmaster=20\ntutorial=LATER\ntutorialLessons=40\nlargeText=maybe\nreduced=true\n");
+        Files.writeString(file, "version=1\nmaster=20\nlessons=MOVING,LATER,,POWERS\npracticeHints=perhaps\nlargeText=maybe\nreduced=true\n");
         var settings = new Settings(file);
         assertEquals(20, settings.master);
         assertTrue(settings.reduced);
-        assertEquals(Settings.Tutorial.NEW, settings.tutorial);
-        assertEquals(9, settings.tutorialLessons);
+        assertEquals(Set.of(Lesson.MOVING, Lesson.POWERS), settings.lessons);
+        assertTrue(settings.practiceHints);
         assertFalse(settings.largeText);
+    }
+
+    /** Preferences of version 1.0.0 keep working, and going back to that version finds its entries. */
+    @Test void guidedMatchEntriesOfTheFirstReleaseAreKept(@TempDir Path dir) throws Exception {
+        var file = dir.resolve("old.properties");
+        Files.writeString(file, "version=2\nmaster=20\ntutorial=DONE\ntutorialLessons=9\nfirstMatchDone=true\n");
+        var settings = new Settings(file);
+        assertEquals(20, settings.master);
+        assertTrue(settings.firstMatchDone);
+        assertTrue(settings.lessons.isEmpty());
+        settings.save();
+        settings.flush();
+        String written = Files.readString(file);
+        assertTrue(written.contains("tutorial=DONE") && written.contains("tutorialLessons=9"), written);
     }
 
     @Test void unreadableFileIsKeptAsideBeforeDefaultsAreSaved(@TempDir Path dir) throws Exception {

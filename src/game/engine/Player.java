@@ -50,6 +50,13 @@ public final class Player {
     public boolean atFinish() { return position == Constants.WINNING_POSITION; }
     public boolean hasWon() { return atFinish() && energyNeeded() == 0; }
 
+    void take(Game.Spot spot) {
+        setPosition(spot.cell());
+        setEnergy(spot.energy());
+        shielded = spot.shielded();
+        confusionTurns = spot.confusionTurns();
+    }
+
     void setFrozen(boolean frozen) { this.frozen = frozen; }
     void setEnergy(int energy) {
         if (energy < 0) throw new IllegalArgumentException("Negative energy");

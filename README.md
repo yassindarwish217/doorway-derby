@@ -19,7 +19,7 @@
   <img src="docs/media/gameplay.gif" alt="The first seven turns of a Classic match against the Medium computer, recorded from the running game" width="720">
 </p>
 
-Doorway Derby is a turn-based board game for one player against the computer or two players on one keyboard. It started as a Java course project with a CSV-driven engine and a basic JavaFX screen. Over twelve milestones it was rebuilt into a complete game: a deterministic engine with structured events, three game modes, three computer opponents that play by the same rules as a person, an original illustrated art style, animation and synthesized music, a guided first match, saves, statistics and achievements, a headless balance simulator and 450 automated tests.
+Doorway Derby is a turn-based board game for one player against the computer or two players on one keyboard. It started as a Java course project with a CSV-driven engine and a basic JavaFX screen. Over twelve milestones it was rebuilt into a complete game: a deterministic engine with structured events, three game modes, three computer opponents that play by the same rules as a person, an original illustrated art style, animation and synthesized music, six playable mini lessons, saves, statistics and achievements, a headless balance simulator and 450 automated tests.
 
 Every number in this README comes from a run recorded in [docs](docs/README.md). Where a target was missed, it says so.
 
@@ -47,7 +47,7 @@ All captures are from the running application ([gallery](docs/playtest/screens/f
 - **A real decision every turn.** When a roll offers two routes, move the full distance or brake one cell early to take a better tile.
 - **Animated turns** for dice, movement, doors, energy, cards and statuses, with pace control, skip and reduced motion.
 - **Original music and sound effects**, synthesized in Java Sound, with master, music, effects and mute controls.
-- **Guided first match** with nine lessons, a board legend, hover hints and first-match tips.
+- **Learn to Play**: six mini lessons of under a minute each, where you decide, see why it worked and try again, plus an optional practice match with hints. How to play is one screen, with the full rules one button away.
 - **Save and continue.** Autosave after every turn, crash recovery, a checked restore and protection against damaged files.
 - **Statistics and 16 achievements**, stored offline in `~/.doorwayderby`.
 - **Responsive screens** from 1080×612 up to 1920×1080 and fullscreen, keyboard play throughout and larger-text mode.
@@ -127,12 +127,12 @@ src/game
 ├── engine     rules, board, cards, cells, monsters, events, snapshots   (no JavaFX)
 ├── ai         Easy, Medium and Hard computer players                    (no JavaFX)
 ├── sim        headless balance simulator and reports                    (no JavaFX)
-├── progress   saves, statistics, achievements, guided match             (no JavaFX)
+├── progress   saves, statistics, achievements, mini lessons             (no JavaFX)
 └── gui        JavaFX: controller, views, art components, sound
 ```
 
 - **The engine is the single authority.** The UI, the computer players and the simulator all send the same `Game.Command` (actor, turn, action) to `Game.submit`. A rejected command changes nothing, not even the random streams. An accepted one returns ordered `GameEvent`s, which the UI animates and the simulator audits.
-- **Rules are data.** `Rules` is an immutable record with every number named and validated. Classic, Strategy, Quick Match and the guided match are four instances. Board, cards and monsters load from CSV files with validation.
+- **Rules are data.** `Rules` is an immutable record with every number named and validated. Classic, Strategy and Quick Match are three instances. Board, cards and monsters load from CSV files with validation.
 - **Determinism.** A match is a seed plus commands. Dice and the deck use separate seeded streams, so a match can be replayed, saved as its command list, restored and checked against a full snapshot.
 - **Fair computer players.** They think on `Game.planningCopy`, which keeps every visible fact and redraws the hidden ones (future dice, undrawn card order).
 - **The UI never decides rules.** `GameController` turns input into commands and runs computer thinking on a background thread. `TurnPlayback` animates the returned events. Stale answers after a restart or Home are discarded.

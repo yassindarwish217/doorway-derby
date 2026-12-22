@@ -28,15 +28,13 @@ class RulesValidationTest {
 
     /**
      * The Goal 10 Classic Dasher retune must not leak into the other modes: Strategy and Quick keep the
-     * Dasher numbers they were measured with in Goal 08, and the guided match keeps its scripted race.
+     * Dasher numbers they were measured with in Goal 08.
      */
     @Test void modesKeepTheirMeasuredDasher() {
         assertEquals("1/2/3/5/6/7", Rules.STRATEGY.dasherMoves().toString());
         assertEquals("2/3/5/6/8/9", Rules.QUICK.dasherMoves().toString());
         assertEquals(4, Rules.STRATEGY.dasherBoostDuration());
         assertEquals(4, Rules.QUICK.dasherBoostDuration());
-        assertEquals(Rules.QUICK.dasherMoves(), Rules.TUTORIAL.dasherMoves());
-        assertEquals(Rules.QUICK.dasherBoostDuration(), Rules.TUTORIAL.dasherBoostDuration());
         var quick = Rules.QUICK.values();
         var classic = Rules.CLASSIC.values();
         var changed = quick.keySet().stream().filter(k -> !quick.get(k).equals(classic.get(k))).toList();
@@ -45,7 +43,6 @@ class RulesValidationTest {
         assertTrue(Rules.STRATEGY.holdsCards());
         assertFalse(Rules.QUICK.holdsCards());
         assertEquals("Quick Match", Rules.QUICK.title());
-        assertEquals("Guided match", Rules.TUTORIAL.title());
         assertEquals("CUSTOM", Rules.CLASSIC.renamed("CUSTOM").title());
     }
 

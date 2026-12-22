@@ -193,9 +193,6 @@
     -fx-background-color: #ffcf69, linear-gradient(#262a55, #121634);
     -fx-background-insets: 0, 2 0 0 0;
 }
-.coach .explanation { -fx-font-size: 14px; }
-.coach .turn { -fx-font-size: 15px; }
-.invite { -fx-padding: 6 14; -fx-background-color: rgba(9,12,35,.82); -fx-background-radius: 14; }
 .stat {
     -fx-padding: 10 14;
     -fx-background-color: #10152f;
@@ -209,6 +206,13 @@
 .tile.legend-move { -fx-border-color: -energy; -fx-border-width: 3; -fx-border-radius: 6; }
 .tile.legend-brake { -fx-border-color: -gold; -fx-border-width: 3; -fx-border-radius: 6; }
 
+/* Learn to Play: lesson cards and the two-line lesson strip. */
+.button.learn { -fx-background-color: #432677, linear-gradient(#9755d6, #663eb6); }
+.button.lesson-card { -fx-min-width: 258; -fx-min-height: 158; -fx-padding: 12; }
+.button.lesson-card:playable { -fx-background-color: -gold, linear-gradient(#414b7b, #30365e); -fx-background-insets: 0, 2; }
+.coach .explanation { -fx-font-size: 16px; -fx-font-weight: bold; }
+.coach .explanation:result { -fx-text-fill: -gold; }
+
 /* Larger text: every role steps up by about a fifth. */
 .large-text { -fx-font-size: 17px; }
 .large-text .name { -fx-font-size: 19px; }
@@ -217,7 +221,7 @@
 .large-text .explanation { -fx-font-size: 17px; }
 .large-text .button.small, .large-text .actions .button { -fx-font-size: 16px; }
 .large-text .tile .number { -fx-font-size: 17px; }
-.large-text .coach .explanation { -fx-font-size: 16px; }
+.large-text .coach .explanation { -fx-font-size: 18px; }
 .compact-plate { -fx-padding: 14 20; }
 .compact-plate .stat { -fx-padding: 8 12; }
 /* JavaFX clips the right edge of the system font's bold percent sign; figures use a face that renders it whole. */

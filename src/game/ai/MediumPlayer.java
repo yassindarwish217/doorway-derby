@@ -70,7 +70,8 @@ final class MediumPlayer extends ComputerPlayer {
 
     /** Advantage before my roll, counting my own chance to win with it. */
     private static double value(Evaluation eval, Evaluation.Side me, Evaluation.Side rival) {
-        double win = eval.winsNextTurn(me);
-        return win * Evaluation.DECISIVE + (1 - win) * eval.advantage(me, rival, -1);
+        double win = eval.winsNextTurn(me), ahead = eval.advantage(me, rival, -1);
+        // Winning now is never worth less than being far ahead, or a clear leader would pay away a win.
+        return win * Math.max(Evaluation.DECISIVE, ahead) + (1 - win) * ahead;
     }
 }

@@ -91,8 +91,6 @@ public record Rules(
     public static final Rules QUICK = CLASSIC.renamed("QUICK").with("winningEnergy", "1100")
             .with("extraSteps", "2").with("resetSetback", "12")
             .with("dasherMoves", "2/3/5/6/8/9").with("dasherBoostDuration", "4");
-    /** The guided first match: Quick Match pace with a lower target, so a lesson ends in a real win. */
-    public static final Rules TUTORIAL = QUICK.renamed("TUTORIAL").with("winningEnergy", "700");
 
     /**
      * Rules revision written into new saves. A save replays its commands, so a match started under older
@@ -124,7 +122,6 @@ public record Rules(
             case "CLASSIC" -> "Classic";
             case "QUICK" -> "Quick Match";
             case "STRATEGY" -> "Strategy";
-            case "TUTORIAL" -> "Guided match";
             default -> name;
         };
     }

@@ -9,7 +9,6 @@ import game.gui.factory.Symbol;
 import game.progress.Achievement;
 import game.progress.MatchSummary;
 import game.progress.Profile;
-import game.progress.Tutorial;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -29,7 +28,7 @@ import java.util.Map;
 
 import static game.gui.factory.Factory.*;
 
-/** Statistics, achievements and the guided match's closing screen. */
+/** Statistics and achievements. */
 public final class ProgressViews {
     private ProgressViews() {}
 
@@ -218,32 +217,5 @@ public final class ProgressViews {
         badge.setPrefWidth(226);
         badge.setAccessibleText(goal.title() + ", " + (when == null ? "locked" : "unlocked") + ". " + goal.description());
         return badge;
-    }
-
-    public static void tutorialComplete(Stage stage, Tutorial tutorial) {
-        GridPane topics = new GridPane();
-        topics.setHgap(22);
-        topics.setVgap(8);
-        topics.setAlignment(Pos.CENTER);
-        int i = 0;
-        for (Tutorial.Topic topic : Tutorial.Topic.values()) {
-            boolean done = tutorial.taught().contains(topic);
-            Label line = label(Tutorial.lesson(topic, tutorial.game()).title(), done ? "name" : "secondary");
-            line.setGraphic((done ? Symbol.FINISH : Symbol.SPENT).draw(20));
-            topics.add(line, i % 3, i / 3);
-            i++;
-        }
-        Button play = button("Play a match", "primary", () -> new SetupView(stage, MatchOptions.defaults()));
-        play.setDefaultButton(true);
-        var plate = plate(720, logo(300), label("Guided match complete", "hero"),
-                wrapped("You won the practice race and used every rule along the way. Against the computer, Easy plays "
-                        + "readable moves, Medium plans a turn ahead and Hard looks further. Statistics start with your first real match.", "explanation"),
-                topics,
-                row(12, play, button("Replay guided match", "secondary-action", () -> GameController.tutorial(stage)),
-                        button("Home", "secondary-action", () -> new StartView(stage))));
-        show(stage, new StackPane(plate), false);
-        grow(plate, stage);
-        celebrate(plate.getChildren().get(0));
-        play.requestFocus();
     }
 }

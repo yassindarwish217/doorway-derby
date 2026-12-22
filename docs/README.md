@@ -25,7 +25,7 @@ Each folder holds the README for one milestone, its raw data and the tools that 
 | 06 Board | [board](board/README.md) | Responsive board and screens, first visual pass |
 | 07 Motion and sound | [motion](motion/README.md) | Turn playback, audio, music credits |
 | 08 Modes | [modes](modes/README.md) | Strategy and Quick Match, mode comparison |
-| 09 Teach, save, track | [progress](progress/README.md) | Guided match, saves, statistics, achievements, settings |
+| 09 Teach, save, track | [progress](progress/README.md) | Lessons, saves, statistics, achievements, settings |
 | 10 Quality | [quality](quality/README.md) | 448 tests, coverage gate, 46,080-match assessment, performance |
 | 11 Playtest | [playtest](playtest/README.md) | Screen matrix, three refinement passes, complete matches, stress, leak fix |
 | 12 Release | [release](release/README.md) | Wrapper, CI, packaging, gameplay GIF, final audit |

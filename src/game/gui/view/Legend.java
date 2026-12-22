@@ -75,7 +75,7 @@ public final class Legend {
         grid.add(copy, column + 2, row);
     }
 
-    private static StackPane swatch(String style, Symbol symbol) {
+    static StackPane swatch(String style, Symbol symbol) {
         StackPane tile = new StackPane(symbol.draw(24));
         tile.getStyleClass().addAll("tile", style);
         tile.setMinSize(38, 38);
@@ -84,7 +84,7 @@ public final class Legend {
         return tile;
     }
 
-    private static StackPane outline(String kind) {
+    static StackPane outline(String kind) {
         StackPane tile = new StackPane();
         tile.getStyleClass().addAll("tile", "legend-" + kind);
         tile.setMinSize(38, 38);

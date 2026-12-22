@@ -98,6 +98,23 @@ public final class Game {
                 roster.stream().map(m -> new Player(m, rules)).toList(), player, opponent, deck);
     }
 
+    /** Where one racer stands in a prepared position. */
+    public record Spot(int cell, int energy, boolean shielded, int confusionTurns) {
+        public Spot(int cell, int energy) { this(cell, energy, false, 0); }
+    }
+
+    /**
+     * A match that opens in the middle of a race, for the lessons only. Everything after the opening
+     * is an ordinary match: same rules, same commands, dice and deck from the setup's seed.
+     */
+    public static Game prepared(Content content, Setup setup, Spot first, Spot second, List<Integer> usedDoors) {
+        Game game = new Game(content, setup);
+        game.player.take(first);
+        game.opponent.take(second);
+        usedDoors.forEach(game.board::activate);
+        return game;
+    }
+
     private Player select(List<Monster> roster, Role side, MonsterClass type) {
         Monster selected = roster.stream()
                 .filter(m -> m.getRole() == side && (type == null || m.type() == type))
