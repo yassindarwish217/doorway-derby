@@ -73,7 +73,7 @@ Final assessment across every mode and level (46,080 matches, [assessment.md](qu
 
 ## Targets: met and missed
 
-| Target (master brief §19) | Result |
+| Target | Result |
 | --- | --- |
 | ≥10,000 representative matches | Met: 46,080 on fresh seeds, 0 unfinished, 0 anomalies. |
 | 99% of Classic matches within 150 turns | Met for Medium (99.73%) and Hard (99.90%) self-play and Hard vs Easy. **Missed** when Easy plays (97.29%, Medium vs Easy 97.17%) and Hard vs Medium (98.14%). |

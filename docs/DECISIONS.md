@@ -4,7 +4,7 @@
 
 | Decision | Alternatives considered | Why |
 | --- | --- | --- |
-| **Keep Java, JavaFX and Maven; compile for release 17.** | Move to a game engine or a web stack. | The brief asked for a recognizably improved version of the existing Java project. Release 17 keeps it runnable on the oldest current LTS; it is verified on Temurin 17.0.21 and 25.0.2. |
+| **Keep Java, JavaFX and Maven; compile for release 17.** | Move to a game engine or a web stack. | The aim was a recognizably improved version of the existing Java project. Release 17 keeps it runnable on the oldest current LTS; it is verified on Temurin 17.0.21 and 25.0.2. |
 | **One engine entry point: `Game.submit(Command)`.** | Let the UI call engine setters, as the original did. | The original UI enforced rules by disabling buttons, so the engine accepted a second power, moves after victory and an unrelated actor. One validated entry point fixes all of them and serves people, computers, the simulator, saves and tests alike. |
 | **Commands carry actor and turn; rejection is atomic.** | Check only the action type. | Double key presses, clicks during animation and late computer answers become harmless rejections instead of race conditions. A rejected command changes nothing, including the random streams. |
 | **Structured events instead of before/after diffs.** | The UI compares state before and after a turn. | The original inferred what happened and mislabelled payments. Events give one ordered truth to the animation, the history panel, statistics and the simulator's audit. |

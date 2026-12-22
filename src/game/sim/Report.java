@@ -7,7 +7,7 @@ import java.util.*;
 import java.util.function.ToIntFunction;
 
 /**
- * Aggregates match records into the metrics required by the balance brief.
+ * Aggregates match records into the metrics used to judge balance.
  *
  * <p>Definitions used throughout:
  * <ul>

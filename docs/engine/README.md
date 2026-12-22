@@ -46,7 +46,7 @@ Game branch = checkpoint.restore();
 - Native smoke driver launched Main, exercised the CPU delay and locked input, local controls, a seeded full game via R/P accelerators, victory and rematch. [First pass](smoke-seed5.txt) had no purchase. [Second pass](smoke.txt) used seed 28 and double P charged exactly 500 once (1,580 → 1,080). Reviewed [menu](screens/menu.png), [computer](screens/computer.png), [local](screens/local.png), [power](screens/power.png), [winner](screens/winner.png) and [rematch](screens/rematch.png). These are JavaFX scene snapshots. No physical input, user study, responsive redesign or animation verification. Small board labels and rigid sizing remain from Goal 01. JDK 25 native-access and Unsafe warnings came from JavaFX.
 - Local macOS arm64, Temurin 25.0.2, release 17, Maven 3.9.12, JavaFX 21.0.11. [Second Surefire run](verification.txt) passed on Temurin 21.0.10. Java 17 runtime and remote CI were not run. No build dependency or workflow changes.
 
-Run from the project root with Maven on PATH. The local run also used `-o -Dmaven.repo.local=/tmp/dd01audit/cache` with the populated temporary cache. Omit those flags for ordinary Maven resolution.
+Run from the project root with Maven on PATH. The local run also used `-o -Dmaven.repo.local=<cache>` with the populated temporary cache. Omit those flags for ordinary Maven resolution.
 
 ```bash
 mvn -B clean verify

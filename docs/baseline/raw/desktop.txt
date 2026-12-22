@@ -1,11 +1,11 @@
 WARNING: A restricted method in java.lang.System has been called
-WARNING: java.lang.System::load has been called by com.sun.glass.utils.NativeLibLoader in module javafx.graphics (file:/tmp/dd01audit/cache/org/openjfx/javafx-graphics/21.0.11/javafx-graphics-21.0.11-mac-aarch64.jar)
+WARNING: java.lang.System::load has been called by com.sun.glass.utils.NativeLibLoader in module javafx.graphics (file:<cache>/org/openjfx/javafx-graphics/21.0.11/javafx-graphics-21.0.11-mac-aarch64.jar)
 WARNING: Use --enable-native-access=javafx.graphics to avoid a warning for callers in this module
 WARNING: Restricted methods will be blocked in a future release unless native access is enabled
 
 main_to_visible_ns 455765708
 WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
-WARNING: sun.misc.Unsafe::allocateMemory has been called by com.sun.marlin.OffHeapArray (file:/tmp/dd01audit/cache/org/openjfx/javafx-graphics/21.0.11/javafx-graphics-21.0.11-mac-aarch64.jar)
+WARNING: sun.misc.Unsafe::allocateMemory has been called by com.sun.marlin.OffHeapArray (file:<cache>/org/openjfx/javafx-graphics/21.0.11/javafx-graphics-21.0.11-mac-aarch64.jar)
 WARNING: Please consider reporting this to the maintainers of class com.sun.marlin.OffHeapArray
 WARNING: sun.misc.Unsafe::allocateMemory will be removed in a future release
 menu 700x740

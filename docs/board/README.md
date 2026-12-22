@@ -49,9 +49,3 @@ java --module-path "$FX" --add-modules javafx.controls \
 ```
 
 [BoardCheck](tools/BoardCheck.java) drives Main, actual controls and key events. The reference CPU chooses the human commands in the two complete games. It checks turn ownership, rejected shortcuts, pause while Hard prepares, setup retention, score totals, returning home during CPU play and rematch. Earlier factory and AI desktop drivers target the revisions that introduced them. This driver supersedes their menu and scene assumptions.
-
-## Later integration points
-
-- Goal 08 can extend MatchOptions and SetupView for Quick and Strategy. The Classic entry currently supplies Rules.CLASSIC. GameView.cards reads only public card definitions. Held-card commands belong to the future engine mode.
-- Goal 09 can connect Continue on StartView and Save in GameView.pause to the engine snapshot plus MatchOptions, match timing and recorded events. Settings can use the same menu and pause routes. StartView.instructions is the current help entry. A tutorial can link from there.
-- GameController.apply forwards accepted events to MatchRecord. Statistics and achievement persistence can consume that stream and the final result before GameOverView renders. Personal statistics and achievements can then be exposed from Home and the results screen.

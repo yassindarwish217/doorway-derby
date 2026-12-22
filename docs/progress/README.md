@@ -30,7 +30,7 @@ Each data file starts with its format name and version and ends with a SHA-256 c
 
 ## Evidence
 
-- `mvn -B -o -Dmaven.repo.local=/tmp/dd01audit/cache clean verify`: 290 tests, 0 failures. New: ContinuityTest 90, StorageTest 8, ProfileTest 5, the guided match test (3, since replaced by LessonTest), SettingsTest now 6.
+- `mvn -B -o -Dmaven.repo.local=<cache> clean verify`: 290 tests, 0 failures. New: ContinuityTest 90, StorageTest 8, ProfileTest 5, the guided match test (3, since replaced by LessonTest), SettingsTest now 6.
 - ContinuityTest saves and restores Classic, Strategy and Quick against Easy, Medium and Hard at the opening, a pending move-or-brake choice, confusion, boost, frozen, shielded, a held card, a used pre-roll action, a third of the deck drawn and late race, plus Original rules after a deck refill. Each restore must match the live state field for field and then play on identically to the uninterrupted match.
 - `FX=<javafx jars> sh docs/progress/check.sh` runs three separate launches on one isolated profile and damages every file before the third: all checks pass (Learn to Play, save, relaunch restore, autosave, results, single counting, achievements, damaged save, reset preferences, recovered statistics).
 - Earlier drivers still pass with an isolated home: BoardCheck, ModeCheck and MotionCheck.

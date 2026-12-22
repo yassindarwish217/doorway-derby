@@ -6,7 +6,7 @@
 
 ## Same matches followed through each deadline
 
-Each observation shows cumulative finishes / unfinished out of 1,000. The earlier column is a claim from §4. Caps never award wins.
+Each observation shows cumulative finishes / unfinished out of 1,000. The earlier column is a previous claim, not a new measurement. Caps never award wins.
 
 | Individual turns | Earlier finishes | CPU policy on both sides | No voluntary powers |
 |---:|---:|---:|---:|
