@@ -109,6 +109,7 @@ public record SavedMatch(
         map.put("id", id);
         map.put("savedAt", Long.toString(savedAt));
         map.put("rules", setup.rules().name());
+        map.put("rulesRevision", Integer.toString(setup.rules().revision()));
         map.put("side", setup.side().name());
         map.put("seed", Long.toString(setup.seed()));
         map.put("playerClass", name(setup.playerClass()));
@@ -146,7 +147,8 @@ public record SavedMatch(
             if (key.startsWith("state.")) state.put(key.substring(6), value);
         });
         if (state.isEmpty()) throw new IllegalArgumentException("no match state");
-        Rules rules = Rules.named(required(map, "rules"));
+        Rules rules = Rules.saved(required(map, "rules"),
+                Integer.parseInt(map.getOrDefault("rulesRevision", "1")));
         var setup = new Game.Setup(Role.valueOf(required(map, "side")), Long.parseLong(required(map, "seed")),
                 rules, monsterClass(required(map, "playerClass")), monsterClass(required(map, "opponentClass")));
         String difficulty = required(map, "difficulty");

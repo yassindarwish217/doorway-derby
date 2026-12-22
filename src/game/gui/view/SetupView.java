@@ -121,9 +121,9 @@ public final class SetupView {
         modeHelp.setId("mode-rules");
         toolbar.getChildren().addAll(modeHelp, fullscreen(stage));
         Button start = button("Start match", "primary", () -> GameController.start(stage, chosen.get()));
-        var duplicate = javafx.beans.binding.Bindings.createBooleanBinding(() -> !cpu.isSelected()
-                && !name1.getText().isBlank() && name1.getText().strip().equalsIgnoreCase(name2.getText().strip()),
-                cpu.selectedProperty(), name1.textProperty(), name2.textProperty());
+        var duplicate = javafx.beans.binding.Bindings.createBooleanBinding(() ->
+                MatchOptions.sameSeats(name1.getText(), name2.getText(), cpu.isSelected() ? level.getValue() : null),
+                cpu.selectedProperty(), level.valueProperty(), name1.textProperty(), name2.textProperty());
         start.disableProperty().bind(duplicate);
         start.textProperty().bind(javafx.beans.binding.Bindings.when(duplicate).then("Use distinct names").otherwise("Start match"));
         start.setDefaultButton(true);

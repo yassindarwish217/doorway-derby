@@ -215,6 +215,14 @@ public final class Game {
     /** Under a recharge rule, an underfunded monster on the finish recharges instead of rolling. */
     public boolean recharging(Player p) { return rules.finishRecharge() > 0 && p.atFinish() && !p.hasWon(); }
 
+    /** Energy the unopened finish door would take from this racer on arrival; 0 when it pays, is used or is shielded. */
+    public int finishToll(Player p) {
+        int finish = Constants.WINNING_POSITION;
+        if (p.atFinish() || p.isShielded() || board.isActivated(finish)
+                || !(board.getCellByIndex(finish) instanceof game.engine.cells.DoorCell door) || door.getRole() == p.getRole()) return 0;
+        return door.getEnergy() * rules.opposingDoorPenaltyPercent() / 100;
+    }
+
     public Command command(Action action) { return new Command(current, turn, action); }
 
     /** Returns null for a legal command. Checking legality consumes no randomness. */

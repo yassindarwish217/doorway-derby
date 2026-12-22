@@ -54,7 +54,7 @@ public final class MatchRecord {
     }
 
     public String history() {
-        StringBuilder lines = new StringBuilder("Turn 1\n");
+        StringBuilder lines = new StringBuilder("Turn 1").append(events.isEmpty() ? "" : "   ·   " + events.get(0).subject()).append('\n');
         for (GameEvent event : events) {
             if (event.kind() == GameEvent.Kind.TURN) lines.append('\n');
             lines.append(describe(event)).append('\n');
@@ -80,7 +80,14 @@ public final class MatchRecord {
             case DRAW -> name + " drew " + e.detail();
             case DOOR -> name + " opened " + e.detail();
             case POWER -> name + " used a power (" + e.detail() + ")";
-            default -> e.kind() + "   " + name + " · " + e.detail();
+            case BLOCKED -> name + " could not move (" + e.detail() + ")";
+            case ENCOUNTER -> name + " met " + e.detail();
+            case RESHUFFLE -> "The card deck was refilled";
+            case SHIELD -> name + (e.after() == 0 ? " lost their shield" : " raised a shield");
+            case BLOCK -> name + "’s shield blocked a loss (" + e.detail() + ")";
+            case FREEZE -> name + " is frozen and skips the next turn";
+            case SKIP -> name + " thawed and skipped this turn";
+            case WIN -> name + " wins the race";
         };
     }
 }

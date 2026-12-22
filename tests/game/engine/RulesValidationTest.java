@@ -23,7 +23,7 @@ class RulesValidationTest {
     @Test void nullMoveTablesAreRejected() {
         var c = Rules.CLASSIC;
         assertThrows(IllegalArgumentException.class, () -> new Rules("X", 1, 1, 0, -1, 0, 0, false, 0, 100, 0, null, 0,
-                0, 0, 0, c.dasherMoves(), c.dasherBoostMoves(), 0, 0, 0));
+                0, 0, 0, c.dasherMoves(), c.dasherBoostMoves(), 0, 0, 0, false));
     }
 
     /**

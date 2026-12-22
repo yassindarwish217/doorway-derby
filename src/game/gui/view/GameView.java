@@ -76,8 +76,10 @@ public final class GameView {
         this.record = record;
         if (game.getTurnNumber() > 1) recent.setText("Match in progress.");
         board = new RaceBoard(game, this::inspect);
-        first = new PortraitPanel(controller.firstSeat(), game.getRules(), controller.seatName(controller.firstSeat()));
-        second = new PortraitPanel(controller.secondSeat(), game.getRules(), controller.seatName(controller.secondSeat()));
+        first = new PortraitPanel(controller.firstSeat(), game.getRules(), controller.seatName(controller.firstSeat()),
+                () -> game.finishToll(controller.firstSeat()));
+        second = new PortraitPanel(controller.secondSeat(), game.getRules(), controller.seatName(controller.secondSeat()),
+                () -> game.finishToll(controller.secondSeat()));
         roll = button("", "primary", controller::handleRollDice);
         power = button("Power  P", "power", controller::handleUsePowerup);
         move = button("", "move", controller::handleMove);

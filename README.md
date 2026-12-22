@@ -86,7 +86,7 @@ Two racers, one Scarer and one Laugher, start on cell 0 and take turns. **Win by
 4. **The tile acts.** A fresh door of your team pays energy, the other team's door costs energy, and a used door is spent. Belts carry you forward, warning signs send you back and cost 100. A gold tile draws a card. A friendly monster's station gives a free power; a rival's station takes the energy you hold above its balance.
 5. **At the finish.** Moves that overshoot stop at 99. Short of energy on 99, press R to recharge 150 per turn. Both racers can wait there.
 
-**Cards** swap positions, steal energy, grant a shield, confuse both racers (which reverses which doors help them) or slide a racer back 30 cells (12 in Quick Match).
+**Cards** swap positions, steal energy, raise a shield (and break the rival’s), confuse both racers (which reverses which doors help them) or slide a racer back 30 cells (12 in Quick Match).
 
 ### Monster classes
 

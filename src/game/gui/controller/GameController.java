@@ -440,7 +440,7 @@ public final class GameController {
             tutorial(stage);
             return;
         }
-        if (start(stage, options)) {
+        if (start(stage, options.current())) {
             close();
             Sound.PLAYER.match(true);
         }
@@ -448,7 +448,7 @@ public final class GameController {
 
     public void changeSetup() {
         close();
-        new SetupView(stage, tutorial != null ? MatchOptions.defaults() : options);
+        new SetupView(stage, tutorial != null ? MatchOptions.defaults() : options.current());
     }
 
     /** Leaves the guided match and remembers that the player chose to skip it. */

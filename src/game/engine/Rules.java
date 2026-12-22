@@ -31,6 +31,7 @@ import java.util.Map;
  * @param dasherMoves          Dasher distance per die face
  * @param dasherBoostMoves     Dasher distance per die face during Momentum Rush
  * @param dasherBoostDuration  moves that Momentum Rush lasts
+ * @param keepIdleShield       a shield is kept when its owner has no energy to lose, as it always was for theft
  */
 public record Rules(
         String name,
@@ -53,12 +54,13 @@ public record Rules(
         Moves dasherBoostMoves,
         int dasherBoostDuration,
         int extraSteps,
-        int cardTrade) {
+        int cardTrade,
+        boolean keepIdleShield) {
 
     /** Goal 02 behavior: 1,000 energy to win, 500 per power, original class numbers, laps at 99. */
     public static final Rules ORIGINAL = new Rules("ORIGINAL", 1000, 500, 100, -1, 100, 0, false, 0,
             200, 200, Moves.of(0, 1, 1, 2, 2, 3), 2, 10, 10, 10,
-            Moves.of(2, 4, 6, 8, 10, 12), Moves.of(3, 6, 9, 12, 15, 18), 3, 0, 0);
+            Moves.of(2, 4, 6, 8, 10, 12), Moves.of(3, 6, 9, 12, 15, 18), 3, 0, 0, false);
 
     /**
      * Goal 03 tuned default used by the desktop game. Selected on training seeds 1-300 and checked on
@@ -81,7 +83,7 @@ public record Rules(
             125,    // schemerSteal: kept below finishRecharge so theft cannot freeze an ending
             15,     // schemerStationSteal
             Moves.of(2, 3, 4, 5, 6, 7),        // Dasher: the die plus one (Goal 10; was 2/3/5/6/8/9)
-            Moves.of(3, 6, 9, 12, 15, 18), 3, 0, 0); // Momentum Rush: triple speed for three moves (Goal 10; was four)
+            Moves.of(3, 6, 9, 12, 15, 18), 3, 0, 0, true); // Momentum Rush: triple speed for three moves (Goal 10; was four)
 
     /** Strategy and Quick keep the Dasher numbers they were measured and tuned with in Goal 08. */
     public static final Rules STRATEGY = CLASSIC.renamed("STRATEGY").with("cardTrade", "80")
@@ -91,6 +93,22 @@ public record Rules(
             .with("dasherMoves", "2/3/5/6/8/9").with("dasherBoostDuration", "4");
     /** The guided first match: Quick Match pace with a lower target, so a lesson ends in a real win. */
     public static final Rules TUTORIAL = QUICK.renamed("TUTORIAL").with("winningEnergy", "700");
+
+    /**
+     * Rules revision written into new saves. A save replays its commands, so a match started under older
+     * numbers must keep them: revision 1 is every save made by version 1.0.0, which had no such entry.
+     */
+    public static final int REVISION = 2;
+
+    /** The ruleset a save of the given revision was played with. */
+    public static Rules saved(String name, int revision) {
+        if (revision < 1 || revision > REVISION) throw new IllegalArgumentException("Unknown rules revision " + revision);
+        Rules now = named(name);
+        return revision == REVISION || now == ORIGINAL ? now : now.with("keepIdleShield", "false");
+    }
+
+    /** The revision to store with a match on these rules. */
+    public int revision() { return equals(named(name)) ? REVISION : 1; }
 
     public boolean holdsCards() { return cardTrade > 0; }
 

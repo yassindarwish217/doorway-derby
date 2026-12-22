@@ -39,6 +39,8 @@ final class Evaluation {
         Side speed(int turns) { return new Side(who, position, energy, turns, frozen, shielded); }
         Side frozen(boolean value) { return new Side(who, position, energy, speedTurns, value, shielded); }
         Side shielded(boolean value) { return new Side(who, position, energy, speedTurns, frozen, value); }
+        /** The shield would take this loss. Without energy there is nothing to block and the shield stays. */
+        boolean absorbs(Rules rules) { return shielded && (energy > 0 || !rules.keepIdleShield()); }
         MonsterClass type() { return who.getMonster().type(); }
     }
 
@@ -175,7 +177,7 @@ final class Evaluation {
         if (me.speedTurns() > 0) me = me.speed(me.speedTurns() - 1);
         for (int i = 0; i < route.size() - 1; i++) {
             if (!(board.getCellByIndex(route.get(i)) instanceof ContaminationSock)) continue;
-            me = me.shielded() ? me.shielded(false) : me.energy(me.energy() - rules.slipPenalty());
+            me = me.absorbs(rules) ? me.shielded(false) : me.energy(me.energy() - rules.slipPenalty());
         }
         int end = route.get(route.size() - 1);
         me = me.at(end);
@@ -183,7 +185,7 @@ final class Evaluation {
         int used = -1;
         if (tile instanceof DoorCell door && !board.isActivated(end)) {
             int change = doorEffect(me, mover.getRole(), end);
-            if (door.getRole() != mover.getRole() && me.shielded()) me = me.shielded(false);
+            if (door.getRole() != mover.getRole() && me.absorbs(rules)) me = me.shielded(false);
             else used = end;
             me = me.energy(me.energy() + change);
         }

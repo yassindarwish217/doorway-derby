@@ -16,6 +16,7 @@ public final class PortraitPanel extends VBox {
     private final Player player;
     private final EnergyMeter meter;
     private final int target;
+    private final java.util.function.IntSupplier toll;
     private final Label turn = label("", "turn");
     private final Label position = label("", "detail");
     private final Label progress = label("", "secondary");
@@ -25,9 +26,11 @@ public final class PortraitPanel extends VBox {
 
     private static final PseudoClass ACTIVE = PseudoClass.getPseudoClass("active");
 
-    public PortraitPanel(Player player, Rules rules, String seat) {
+    /** @param toll energy the finish door would still take from this racer on arrival, or 0 */
+    public PortraitPanel(Player player, Rules rules, String seat, java.util.function.IntSupplier toll) {
         super(7);
         this.player = player;
+        this.toll = toll;
         target = rules.winningEnergy();
         meter = new EnergyMeter(target);
         var monster = player.getMonster();
@@ -57,7 +60,9 @@ public final class PortraitPanel extends VBox {
 
     public void displayEnergy(int value) {
         meter.update(value);
-        progress.setText(value >= target ? "Ready for the finish" : (target - value) + " energy to go");
+        int cost = toll.getAsInt();
+        progress.setText(value < target ? (target - value) + " energy to go"
+                : value < target + cost ? "Finish door takes " + cost + ": " + (target + cost - value) + " more" : "Ready for the finish");
     }
 
     public void displayPosition(int cell) {
