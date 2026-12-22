@@ -42,10 +42,10 @@ jpackage only builds for the operating system and CPU it runs on, so each packag
 .\mvnw.cmd clean verify
 .\mvnw.cmd org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -DincludeScope=runtime -DincludeGroupIds=org.openjfx -DoutputDirectory=target\jpackage\all
 mkdir target\jpackage\input, target\jpackage\modules
-copy target\doorway-derby-1.0.0.jar target\jpackage\input\
+copy target\doorway-derby-1.1.0.jar target\jpackage\input\
 copy target\jpackage\all\javafx-*-win.jar target\jpackage\modules\
-jpackage --type app-image --name "Doorway Derby" --app-version 1.0.0 --vendor "Yassin Darwish" `
-  --icon packaging\icons\doorway-derby.ico --input target\jpackage\input --main-jar doorway-derby-1.0.0.jar `
+jpackage --type app-image --name "Doorway Derby" --app-version 1.1.0 --vendor "Yassin Darwish" `
+  --icon packaging\icons\doorway-derby.ico --input target\jpackage\input --main-jar doorway-derby-1.1.0.jar `
   --main-class game.gui.Main --module-path target\jpackage\modules --add-modules javafx.controls,java.desktop `
   --java-options "--enable-native-access=javafx.graphics" --dest target\dist
 ```
