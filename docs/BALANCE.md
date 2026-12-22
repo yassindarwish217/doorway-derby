@@ -5,6 +5,7 @@ This page summarizes how Doorway Derby was balanced and what changed. The full e
 - [baseline](baseline/README.md): the original game, measured before any change (Goal 01).
 - [balance](balance/README.md): the simulator, root causes and the Classic ruleset (Goal 03).
 - [modes](modes/README.md): Strategy and Quick Match tuning (Goal 08).
+- [easy-and-quick](balance/easy-and-quick.md): the update after 1.0.0 that fixed two misses listed below.
 - [quality](quality/README.md): the Dasher retune and the final 46,080-match assessment (Goal 10).
 
 ## Method
@@ -82,7 +83,9 @@ Final assessment across every mode and level (46,080 matches, [assessment.md](qu
 | Every class viable | Every class wins 42–58% in Medium and Hard self-play in every mode. |
 | Hard beats easier levels | Met in every mode: every head-to-head interval lies above 50%. |
 
-Why the misses were left: Easy plays the simplest class best because it brakes at random and buys on impulse; no Dasher table tried brought Easy under 60% without unbalancing Medium and Hard ([tuning](quality/data/tuning.txt)). Quick's first-seat edge comes from its short race; a fix (for example a small energy handicap for the opener) would change how the mode plays and was left as a documented option. None of these were hidden by filtering seeds or stopping matches.
+**Later update.** Easy's Dasher and the Quick first seat are fixed, see [easy-and-quick](balance/easy-and-quick.md). The tables above describe version 1.0.0.
+
+Why the misses were left in 1.0.0: Easy plays the simplest class best because it brakes at random and buys on impulse; no Dasher table tried brought Easy under 60% without unbalancing Medium and Hard ([tuning](quality/data/tuning.txt)). Quick's first-seat edge comes from its short race; a fix (for example a small energy handicap for the opener) would change how the mode plays and was left as a documented option. None of these were hidden by filtering seeds or stopping matches.
 
 ## Reproduce
 

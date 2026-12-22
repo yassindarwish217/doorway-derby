@@ -28,7 +28,7 @@ Phases can also run alone: `tour`, `matches`, `stress`, `recovery` (crash, then 
 |---|---|
 | Home (first launch, with Continue, after a crash) | all four, 2× |
 | Mode, monster and opponent selection (Classic, Strategy, Quick, local) | 1280, 1366, 1920 |
-| Guided tutorial | all four |
+| Guided tutorial (replaced by the lessons, `check.sh <pass> lessons`) | all four |
 | Fresh match (Classic, Strategy, Quick) | all four |
 | Mid-game, crowded board (76 of 77 cells used, two statuses) | all four, plus 1080×612 |
 | Card reveal, power use, Strategy hand, match history, legend | 1280, 1440, 1920 |

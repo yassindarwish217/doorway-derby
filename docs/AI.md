@@ -1,6 +1,6 @@
 # How the computer opponents decide
 
-Doorway Derby has three computer levels in `game.ai`. They have no JavaFX code, and the desktop game and the simulator use the same classes. This page explains the algorithms; the measurements and tuning history are in [ai/README.md](ai/README.md) (Goal 04), [modes/README.md](modes/README.md) (Goal 08) and [quality/README.md](quality/README.md) (Goal 10, the final numbers).
+Doorway Derby has three computer levels in `game.ai`. They have no JavaFX code, and the desktop game and the simulator use the same classes. This page explains the algorithms; the measurements and tuning history are in [ai/README.md](ai/README.md) (Goal 04), [modes/README.md](modes/README.md) (Goal 08) and [quality/README.md](quality/README.md) (Goal 10, version 1.0.0) and [balance/easy-and-quick.md](balance/easy-and-quick.md) (the later update).
 
 ## The decisions
 
@@ -29,8 +29,8 @@ flowchart LR
 ## Easy: readable rules with mistakes
 
 - Move or brake: pick the stop where energy changes most in its favor right now (own fresh door good, rival door bad, ties take the full move).
-- One choice in four is random.
-- Buy the power only with a clear surplus (enough left to win after paying), plus a 10% impulse buy.
+- One choice in four is random; with a Dasher, three in four. The simple rule suited the Dasher so well that it won 61–65% of its matches.
+- Buy the power only with a clear surplus (enough left to win after paying).
 - It never looks at the rival or ahead, so it walks into threats.
 
 ## Medium: a one-turn race model
@@ -78,5 +78,5 @@ Decision time on one thread (Apple silicon): Easy and Medium take microseconds; 
 ## Limits
 
 - Hard is about 5 to 12 points better than Medium, not crushing: Doorway Derby has few decisions per turn and a lot of dice luck. A stronger playout policy or a learned evaluation could widen the gap at a higher cost.
-- Easy's naive braking makes it play the Dasher unusually well (61–66% as Dasher in every mode), and matches involving Easy are longer.
+- Easy's Dasher still wins a little more than its share (53–56%, [measured](balance/easy-and-quick.md)).
 - All difficulty measurements are computer against computer. No human players were measured.

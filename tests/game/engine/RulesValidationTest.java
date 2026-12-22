@@ -14,7 +14,7 @@ class RulesValidationTest {
     @CsvSource({"name,' '", "winningEnergy,0", "powerupCost,0", "slipPenalty,-1", "startingEnergy,-2",
             "opposingDoorPenaltyPercent,-1", "finishRecharge,-1", "resetSetback,-1", "dynamoGainPercent,99",
             "multitaskerGainBonus,-1", "schemerGainBonus,-1", "schemerSteal,-1", "schemerStationSteal,-1",
-            "dasherBoostDuration,-1", "multitaskerBoostDuration,-1", "cardTrade,-1", "extraSteps,-1",
+            "dasherBoostDuration,-1", "multitaskerBoostDuration,-1", "cardTrade,-1", "extraSteps,-1", "secondSeatEnergy,-1",
             "extraSteps,100", "winningEnergy,abc"})
     void rejectsEveryInvalidValue(String component, String value) {
         assertThrows(IllegalArgumentException.class, () -> Rules.CLASSIC.with(component, value));
@@ -23,7 +23,7 @@ class RulesValidationTest {
     @Test void nullMoveTablesAreRejected() {
         var c = Rules.CLASSIC;
         assertThrows(IllegalArgumentException.class, () -> new Rules("X", 1, 1, 0, -1, 0, 0, false, 0, 100, 0, null, 0,
-                0, 0, 0, c.dasherMoves(), c.dasherBoostMoves(), 0, 0, 0, false));
+                0, 0, 0, c.dasherMoves(), c.dasherBoostMoves(), 0, 0, 0, false, 0));
     }
 
     /**
@@ -39,7 +39,7 @@ class RulesValidationTest {
         var classic = Rules.CLASSIC.values();
         var changed = quick.keySet().stream().filter(k -> !quick.get(k).equals(classic.get(k))).toList();
         assertEquals(java.util.List.of("name", "winningEnergy", "resetSetback", "dasherMoves", "dasherBoostDuration",
-                "extraSteps"), changed);
+                "extraSteps", "secondSeatEnergy"), changed);
         assertTrue(Rules.STRATEGY.holdsCards());
         assertFalse(Rules.QUICK.holdsCards());
         assertEquals("Quick Match", Rules.QUICK.title());

@@ -19,7 +19,7 @@
   <img src="docs/media/gameplay.gif" alt="The first seven turns of a Classic match against the Medium computer, recorded from the running game" width="720">
 </p>
 
-Doorway Derby is a turn-based board game for one player against the computer or two players on one keyboard. It started as a Java course project with a CSV-driven engine and a basic JavaFX screen. Over twelve milestones it was rebuilt into a complete game: a deterministic engine with structured events, three game modes, three computer opponents that play by the same rules as a person, an original illustrated art style, animation and synthesized music, six playable mini lessons, saves, statistics and achievements, a headless balance simulator and 450 automated tests.
+Doorway Derby is a turn-based board game for one player against the computer or two players on one keyboard. It started as a Java course project with a CSV-driven engine and a basic JavaFX screen. Over twelve milestones it was rebuilt into a complete game: a deterministic engine with structured events, three game modes, three computer opponents that play by the same rules as a person, an original illustrated art style, animation and synthesized music, six playable mini lessons, saves, statistics and achievements, a headless balance simulator and 518 automated tests.
 
 Every number in this README comes from a run recorded in [docs](docs/README.md). Where a target was missed, it says so.
 
@@ -32,8 +32,8 @@ All captures are from the running application ([gallery](docs/playtest/screens/f
 | ![Home screen with the Doorway Derby logo, the eight monsters and the main menu](docs/playtest/screens/final/home-first-1280x720.jpg) | ![Setup screen with mode cards, monster picker and opponent choice](docs/playtest/screens/final/setup-classic-1280x720.jpg) |
 | **Mid-game, Classic** | **Card reveal against Hard** |
 | ![A Classic match in progress with both player panels, the board and the action console](docs/playtest/screens/final/tour-mid-1440x900.jpg) | ![A card reveal during a Quick Match against the Hard computer](docs/playtest/screens/final/quick-hard-card-reveal-1280x720.jpg) |
-| **Guided first match** | **Results** |
-| ![The guided tutorial match with a coaching panel](docs/playtest/screens/final/tutorial-1366x768.jpg) | ![The game over screen with the winner's column highlighted](docs/playtest/screens/final/game-over-1920x1080.jpg) |
+| **Learn to Play: a mini lesson** | **Results** |
+| ![A mini lesson on the real board that explains the choice just made](docs/playtest/screens/final/lesson-1280x720.jpg) | ![The game over screen with the winner's column highlighted](docs/playtest/screens/final/game-over-1920x1080.jpg) |
 | **Statistics** | **Pause** |
 | ![Statistics screen with per-class and per-mode records](docs/playtest/screens/final/statistics-1440x900.jpg) | ![Pause menu over a running match](docs/playtest/screens/final/pause-1366x768.jpg) |
 
@@ -105,7 +105,7 @@ Classic numbers. Strategy and Quick Match keep the Dasher table they were tuned 
 | --- | ---: | --- |
 | Classic | 1,800 | Cards resolve when drawn. |
 | Strategy | 1,800 | Each racer keeps one face-up card. Before rolling choose one action: power, play the card, or trade it for 80 energy. |
-| Quick Match | 1,100 | Every move adds two steps, reset cards cost 12 cells. Matches take about 36 turns. |
+| Quick Match | 1,100 | Every move adds two steps, reset cards cost 12 cells, and whoever goes second starts with 125 extra energy. Matches take about 36 turns. |
 
 ### Controls
 
@@ -155,7 +155,7 @@ No runtime dependencies besides JavaFX.
 
 ## Measured results
 
-From [docs/quality](docs/quality/README.md) (Goal 10): 46,080 simulated matches on fresh seeds that were never used for tuning, three modes, every computer level, paired seats and both team rosters. No match was stopped early or counted as a win by a cap.
+From [docs/quality](docs/quality/README.md) (Goal 10, version 1.0.0; the [later balance update](docs/balance/easy-and-quick.md) is measured separately): 46,080 simulated matches on fresh seeds that were never used for tuning, three modes, every computer level, paired seats and both team rosters. No match was stopped early or counted as a win by a cap.
 
 | Measure | Before (original game) | Now |
 | --- | --- | --- |
@@ -164,17 +164,17 @@ From [docs/quality](docs/quality/README.md) (Goal 10): 46,080 simulated matches 
 | Class win rates | MultiTasker won 91.5% of finished games | Classic Medium 42.3–54.2%, Hard 46.9–57.0% |
 | First-seat win rate | 47.4% (139 of 293 wins) | Classic 49.5–50.3% |
 | Computer levels | one fixed policy | Hard beats Medium 56.9% (95% CI 54.7–59.0) and Easy 79.2% |
-| Automated tests | 4 | 450 |
+| Automated tests | 4 | 518 |
 | Engine line coverage | 45% (207/460) | engine and AI 97.1% (1,064/1,096), enforced in the build |
 | Engine defects reproduced in the audit | 4 critical (payments, collisions, shared static state, illegal actions) | fixed, each with a regression test |
 
 Performance on an Apple-silicon Mac ([perf.json](docs/quality/data/perf.json)): animated turns at 60 FPS (median JavaFX pulse 16.67 ms, p99 17.66 ms), first frame 704 ms after JVM start, heap flat over 40 navigation cycles and 30 rematches, the Hard computer decides in 12.5 ms on average (p95 41.8 ms) on a background thread.
 
-**Targets missed, reported rather than hidden:** whenever Easy plays, Classic completion within 150 turns falls to about 97% and Easy's Dasher wins 61–66%. Quick Match gives the first seat 54–58%. Strategy and Quick favor the Laugher team slightly (Scarer 45–48%). Details in [BALANCE.md](docs/BALANCE.md).
+**Targets missed, reported rather than hidden:** Strategy and Quick favor the Laugher team slightly (Scarer 45–48%), and Classic matches between two Easy players finish within 150 turns 98.8% of the time, just under the 99% target. Two other misses of version 1.0.0 were [fixed later](docs/balance/easy-and-quick.md): Easy's Dasher went from 61–65% to 53–56%, and the first seat in Quick Match from 51–54% to 49–50% between equal Easy or Medium players. Details in [BALANCE.md](docs/BALANCE.md).
 
 ## Testing
 
-`./mvnw verify` runs 450 JUnit tests and fails the build if the engine and computer players drop below 85% line coverage. They cover every cell of the board, every card and class, energy accounting, illegal and stale commands, seeded invariants across all rulesets and levels, complete matches, save and restore of 90 mid-match states, damaged files, the simulator, and JavaFX smoke tests on the real screens. Native desktop drivers in `docs/*/tools` played complete matches through the real window; see the [playtest report](docs/playtest/README.md).
+`./mvnw verify` runs 518 JUnit tests and fails the build if the engine and computer players drop below 85% line coverage. They cover every cell of the board, every card and class, energy accounting, illegal and stale commands, seeded invariants across all rulesets and levels, complete matches, save and restore of 90 mid-match states, damaged files, the simulator, and JavaFX smoke tests on the real screens. Native desktop drivers in `docs/*/tools` played complete matches through the real window; see the [playtest report](docs/playtest/README.md).
 
 ## Credits and licensing
 

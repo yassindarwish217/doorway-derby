@@ -189,7 +189,7 @@ public final class StartView {
     static String modeLine(Rules r) {
         if (r.holdsCards()) return "Strategy: one public card each. Before rolling choose one action: power, play your card, or trade it.";
         if (r.extraSteps() > 0) return "Quick Match: about three to five minutes. Every roll adds " + r.extraSteps()
-                + " steps, resets are short and the energy target is lower.";
+                + " steps, and whoever goes second starts with " + r.secondSeatEnergy() + " extra energy.";
         return "Classic: the full race. Move or brake each roll; cards resolve the moment you draw them.";
     }
 

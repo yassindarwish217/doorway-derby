@@ -96,7 +96,7 @@ public final class SetupView {
             rival.rules(rules);
             String description = rules.holdsCards() ? "One public card each · Play or trade for " + rules.cardTrade() + " instead of power"
                     : rules.extraSteps() > 0 ? "About 3–5 min · +" + rules.extraSteps()
-                    + " steps per roll · " + rules.resetSetback() + "-cell resets"
+                    + " steps per roll · Second player starts with +" + rules.secondSeatEnergy() + " energy"
                     : "Move or brake · Cards resolve on landing";
             summary.setText("Cell 99 + " + rules.winningEnergy() + " energy    /    " + description);
         });

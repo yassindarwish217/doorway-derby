@@ -153,4 +153,15 @@ class ModeTest {
         assertThrows(IllegalArgumentException.class, () -> new MatchOptions(Role.LAUGHER, null, null, null,
                 false, Rules.CLASSIC, "Sam", " sam "));
     }
+
+    @Test void whoeverGoesSecondInQuickMatchStartsWithExtraEnergy() throws Exception {
+        for (Rules rules : new Rules[]{Rules.CLASSIC, Rules.STRATEGY, Rules.QUICK}) {
+            Game game = new Game(Role.SCARER, 5, rules);
+            int extra = rules == Rules.QUICK ? 125 : 0;
+            assertEquals(extra, rules.secondSeatEnergy());
+            assertEquals(game.getPlayer().getMonster().getEnergy(), game.getPlayer().getEnergy());
+            assertEquals(game.getOpponent().getMonster().getEnergy() + extra, game.getOpponent().getEnergy());
+            assertEquals(0, Rules.saved(rules.name(), 1).secondSeatEnergy(), "matches saved by 1.0.0 had no bonus");
+        }
+    }
 }

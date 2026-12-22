@@ -93,6 +93,7 @@ public final class Game {
             player.setEnergy(rules.startingEnergy());
             opponent.setEnergy(rules.startingEnergy());
         }
+        opponent.setEnergy(opponent.getEnergy() + rules.secondSeatEnergy());
         current = player;
         board = new Board(content.cells(), content.cards(),
                 roster.stream().map(m -> new Player(m, rules)).toList(), player, opponent, deck);
