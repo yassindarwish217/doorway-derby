@@ -9,24 +9,17 @@ import game.gui.view.ProgressViews;
 import game.gui.view.SetupView;
 import game.gui.view.StartView;
 import game.progress.Lesson;
-import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Labeled;
 import javafx.stage.Stage;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.FutureTask;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Goal 10: JavaFX smoke tests that need a toolkit but never show a window. They build the real
@@ -36,30 +29,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * {@code -Ddoorwayderby.fxSmoke=false} skips them explicitly.
  */
 class FxSmokeTest {
-    private static boolean toolkit;
-
-    @BeforeAll static void startToolkit() throws Exception {
-        boolean linux = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("linux");
-        boolean display = !linux || System.getenv("DISPLAY") != null || System.getenv("WAYLAND_DISPLAY") != null;
-        if (!display || "false".equals(System.getProperty("doorwayderby.fxSmoke"))) return;
-        CountDownLatch ready = new CountDownLatch(1);
-        try {
-            Platform.startup(ready::countDown);
-        } catch (IllegalStateException alreadyRunning) {
-            ready.countDown();
-        } catch (RuntimeException | UnsatisfiedLinkError unavailable) {
-            return;
-        }
-        Platform.setImplicitExit(false);
-        toolkit = ready.await(20, TimeUnit.SECONDS);
-    }
-
-    private static <T> T fx(java.util.concurrent.Callable<T> action) throws Exception {
-        assumeTrue(toolkit, "no JavaFX display available");
-        FutureTask<T> task = new FutureTask<>(action);
-        Platform.runLater(task);
-        return task.get(60, TimeUnit.SECONDS);
-    }
+    private static <T> T fx(java.util.concurrent.Callable<T> action) throws Exception { return Fx.run(action); }
 
     private static long buttons(Stage stage) {
         return stage.getScene().getRoot().lookupAll("*").stream().filter(ButtonBase.class::isInstance).count();
@@ -89,15 +59,9 @@ class FxSmokeTest {
         });
     }
 
-    private static boolean shows(Stage stage, String text) {
-        return stage.getScene().getRoot().lookupAll("*").stream()
-                .anyMatch(n -> n instanceof Labeled l && l.getText() != null && l.getText().contains(text));
-    }
+    private static boolean shows(Stage stage, String text) { return Fx.shows(stage, text); }
 
-    private static ButtonBase named(Stage stage, String text) {
-        return stage.getScene().getRoot().lookupAll("*").stream().filter(n -> n instanceof ButtonBase b && text.equals(b.getText()))
-                .map(ButtonBase.class::cast).findFirst().orElseThrow(() -> new AssertionError("no button " + text));
-    }
+    private static ButtonBase named(Stage stage, String text) { return Fx.button(stage, text); }
 
     @Test void learnToPlayIsAlwaysOnHomeWhateverWasDone() throws Exception {
         fx(() -> {

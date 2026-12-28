@@ -13,6 +13,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 import game.progress.Profile;
+import game.progress.Storage;
 import javafx.scene.layout.FlowPane;
 
 import static game.engine.GameEvent.Kind.*;
@@ -25,8 +26,7 @@ public final class GameOverView {
 
     public GameOverView(Stage stage, Game game, MatchRecord record, GameController controller, Profile.Outcome outcome) {
         Player winner = game.getWinner();
-        var duration = record.played();
-        String time = "%d:%02d".formatted(duration.toMinutes(), duration.toSecondsPart());
+        String time = ProgressViews.time(record.playedMillis());
         GridPane scores = new GridPane();
         scores.setHgap(34);
         scores.setVgap(12);
@@ -90,11 +90,15 @@ public final class GameOverView {
         return peak;
     }
 
-    /** Unlocks and personal bests, or a note that this match was already counted. */
+    /** Unlocks and personal bests, or a note that this match was already counted or could not be stored. */
     private static VBox rewards(Profile.Outcome outcome) {
         VBox box = new VBox(8);
         box.setAlignment(Pos.CENTER);
         box.setId("rewards");
+        if (outcome == Profile.Outcome.NOT_STORED) {
+            box.getChildren().add(wrapped("This result could not be saved, so it is not counted. " + Storage.unwritable(), "turn"));
+            return box;
+        }
         if (!outcome.counted()) {
             box.getChildren().add(label("Already counted in your statistics.", "secondary"));
             return box;

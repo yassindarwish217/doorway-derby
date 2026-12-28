@@ -21,6 +21,7 @@ import java.util.Deque;
 import java.util.EnumSet;
 import java.util.List;
 import game.progress.Lesson;
+import game.progress.Storage;
 
 import static game.engine.Game.Action.*;
 import static game.gui.Settings.CURRENT;
@@ -68,7 +69,8 @@ public final class GameView {
     private Game.Choice shownChoice;
     private Stage stage;
     private Node previousFocus;
-    private StackPane dialog;
+    private FitPane dialog;
+    private HBox coach;
 
     public GameView(GameController controller, Game game, MatchRecord record) {
         this.controller = controller;
@@ -108,9 +110,13 @@ public final class GameView {
         HBox.setHgrow(gap, Priority.ALWAYS);
         HBox header = row(18, logo(144), label(game.getRules().title(), "detail"), gap, turn, legend, skip, fullscreen(stage), pause);
         header.getStyleClass().add("match-header");
+        if (controller.lesson() == null && !controller.practice()) header.getChildren().add(2, unsavedNote());
         table.setTop(header);
         actions.getStyleClass().add("actions");
         deck.setGraphic(Symbol.CARD.draw(20));
+        // A long player name moves "turn" to a second line instead of being cut.
+        die.setWrapText(true);
+        die.setMinHeight(Region.USE_PREF_SIZE);
         VBox controls = plate(Double.MAX_VALUE, die, actions, prompt);
         Node archive = game.getRules().holdsCards() ? row(8, tactics, history) : history;
         VBox log = plate(Double.MAX_VALUE, deck, card, archive, recent);
@@ -123,9 +129,8 @@ public final class GameView {
         center.setPadding(new Insets(8, 16, 12, 16));
         center.setMaxWidth(1840);
         table.setCenter(center);
-        if (controller.lesson() != null || controller.practice() && CURRENT.practiceHints) {
+        if (controller.lesson() != null) {
             table.setBottom(coachStrip());
-            coach(null);
         } else if (CURRENT.tips && !controller.practice() && !CURRENT.firstMatchDone && !controller.restored()) {
             // Tips are optional: on short windows the board keeps the room and hints stay in the tooltips.
             HBox tips = tipStrip();
@@ -142,11 +147,30 @@ public final class GameView {
     }
 
     private void showTable() {
+        if (controller.practice()) practiceStrip();
         Factory.show(stage, root, true);
         pressed.clear();
         var world = stage.getScene().getRoot();
         world.addEventFilter(KeyEvent.KEY_PRESSED, this::shortcut);
         world.addEventFilter(KeyEvent.KEY_RELEASED, e -> pressed.remove(e.getCode()));
+    }
+
+    /** The practice hints follow their setting, which can change in either direction from the pause menu. */
+    private void practiceStrip() {
+        if (CURRENT.practiceHints == (table.getBottom() != null)) return;
+        if (coach == null) coach = coachStrip();
+        table.setBottom(CURRENT.practiceHints ? coach : null);
+        coach(null);
+    }
+
+    /** A match that cannot be written to disk says so at once, not only when it is lost. */
+    private static Label unsavedNote() {
+        Label note = label("Not saved", "turn");
+        note.setId("unsaved");
+        note.setTooltip(hint(Storage.unwritable()));
+        note.visibleProperty().bind(GameController.unsaved());
+        note.managedProperty().bind(note.visibleProperty());
+        return note;
     }
 
     private VBox rail(PortraitPanel player, VBox console) {
@@ -430,7 +454,7 @@ public final class GameView {
             return;
         }
         var resume = button("Resume", "primary", this::dismiss);
-        var restart = button("Restart match", "secondary-action", controller::restartGame);
+        var restart = button("Restart match", "secondary-action", this::restart);
         var setup = button("Change setup", "secondary-action", controller::changeSetup);
         var help = button("How to play", "secondary-action", () -> {
             StartView.instructions(stage, game.getRules(), () -> {
@@ -443,8 +467,7 @@ public final class GameView {
                     showTable();
                     resume.requestFocus();
                 }));
-        Label saved = wrapped(controller.canSave() ? "Saved automatically after every turn, and again when you leave."
-                : "Practice is not saved and not counted.", "secondary");
+        Label saved = wrapped(savedNote(), "secondary");
         saved.setId("save-status");
         var save = button("Save match", "secondary-action", () -> saved.setText(controller.save()));
         save.setDisable(!controller.canSave());
@@ -459,6 +482,26 @@ public final class GameView {
                     if (controller.canSave()) controller.save();
                     stage.close();
                 }))), resume);
+    }
+
+    /** What leaving now means for this match. */
+    private String savedNote() {
+        if (controller.practice()) return "Practice is not saved and not counted.";
+        if (game.getWinner() != null) return "This match is finished. It counts, even if you leave now.";
+        return GameController.unsaved().get() ? "This match is not being saved. " + Storage.unwritable()
+                : "Saved automatically after every turn, and again when you leave.";
+    }
+
+    /** Restarting gives up the match on screen, so it asks first as soon as there is something to lose. */
+    private void restart() {
+        if (!controller.canSave() || record.events().isEmpty()) {
+            controller.restartGame();
+            return;
+        }
+        var keep = button("Keep playing", "primary", this::dismiss);
+        cover(plate(482, label("Restart this match?", "hero"), turnCopy(),
+                wrapped("This match stops here and is not counted. A new one starts with the same setup.", "secondary"),
+                row(12, keep, button("Restart", "secondary-action", controller::restartGame))), keep);
     }
 
     private void pauseLesson() {
@@ -555,8 +598,15 @@ public final class GameView {
         previousFocus = root.getScene().getFocusOwner();
         controller.pause();
         table.setDisable(true);
-        dialog = new StackPane(panel);
-        dialog.getStyleClass().add("curtain");
+        cover(panel, focus);
+    }
+
+    /** Lays a panel over the paused match, in place of the one already there. */
+    private void cover(VBox panel, Button focus) {
+        root.getChildren().remove(dialog);
+        StackPane curtain = new StackPane(panel);
+        curtain.getStyleClass().add("curtain");
+        dialog = new FitPane(curtain);
         root.getChildren().add(dialog);
         Factory.grow(panel, stage);
         focus.requestFocus();
