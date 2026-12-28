@@ -1,6 +1,6 @@
 # Goal 07 · Sound and turn playback
 
-Open **Sound & motion** from Home or the pause menu. Choose 0.5×, 1×, 2× or 4×. Press **F** or click **Skip FX** to finish the current command. Reduced motion presents the result immediately and keeps the die, route choice, card text, statuses and history available. Esc, History, Cards and cell inspection pause playback. Master, music, effects, mute, speed and reduced motion are stored in `~/.doorwayderby/playback.properties`. Set `-Ddoorwayderby.settings=path` for an isolated profile.
+Open **Settings** from Home or the pause menu. Choose 0.5×, 1×, 2× or 4×. Press **F** or click **Skip FX** to finish the current command. Reduced motion presents the result immediately and keeps the die, route choice, card text, statuses and history available. Esc, History, Cards and cell inspection pause playback. Master, music, effects, mute, speed and reduced motion are stored in `~/.doorwayderby/playback.properties`. Set `-Ddoorwayderby.home=folder` for an isolated profile, saves and statistics included.
 
 ## What happens during a command
 
@@ -34,12 +34,12 @@ mkdir -p target/motion
 javac --release 17 --module-path "$FX" --add-modules javafx.controls \
   -cp target/classes -d target/motion docs/motion/tools/*.java
 java --module-path "$FX" --add-modules javafx.controls \
-  -Ddoorwayderby.settings=target/motion/qa.properties -cp target/classes:target/motion \
+  -Ddoorwayderby.home=target/motion/profile -cp target/classes:target/motion \
   game.gui.controller.MotionCheck target/motion frames
 java --module-path "$FX" --add-modules javafx.controls \
-  -Ddoorwayderby.settings=target/motion/qa.properties -cp target/classes:target/motion \
+  -Ddoorwayderby.home=target/motion/profile -cp target/classes:target/motion \
   game.gui.controller.MotionCheck target/motion quick
-java -Ddoorwayderby.settings=target/motion/listen.properties -cp target/classes:target/motion \
+java -Ddoorwayderby.home=target/motion/listen -cp target/classes:target/motion \
   game.gui.sound.Listen target/motion/preview.wav
 ```
 

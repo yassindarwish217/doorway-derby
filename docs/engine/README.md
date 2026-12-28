@@ -61,6 +61,6 @@ set -e
 OUT=$(mktemp -d)
 FX=$(find "${CACHE:-$HOME/.m2/repository}/org/openjfx" -name '*-21.0.11-mac-aarch64.jar' | paste -sd: -)
 javac --release 17 --module-path "$FX" --add-modules javafx.controls -cp target/classes -d "$OUT" docs/engine/tools/Smoke.java
-java --module-path "$FX" --add-modules javafx.controls -cp "target/classes:$OUT" game.gui.controller.Smoke "$OUT"
+java --module-path "$FX" --add-modules javafx.controls -Ddoorwayderby.home="$OUT/profile" -cp "target/classes:$OUT" game.gui.controller.Smoke "$OUT"
 echo "$OUT"
 ```

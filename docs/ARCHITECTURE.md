@@ -20,7 +20,7 @@ flowchart LR
 | `game.ai` | 8 | Three computer players behind one abstract class, plus deterministic budgets and cancellable decisions. |
 | `game.sim` | 9 | Seeded headless experiments, matchup designs, event-ledger audit, JSON and Markdown reports, decision timing. |
 | `game.progress` | 6 | Versioned, checksummed storage; saved matches; statistics and achievements; the six mini lessons. |
-| `game.gui` (+ `controller`, `view`, `factory`, `sound`) | 23 | JavaFX screens and components, input, animation of engine events, computer threading, music and effects. |
+| `game.gui` (+ `controller`, `view`, `factory`, `sound`) | 24 | JavaFX screens and components, input, animation of engine events, computer threading, music and effects. |
 
 ## Class diagram
 

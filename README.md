@@ -174,7 +174,7 @@ Performance on an Apple-silicon Mac ([perf.json](docs/quality/data/perf.json)): 
 
 ## Testing
 
-`./mvnw verify` runs 518 JUnit tests and fails the build if the engine and computer players drop below 85% line coverage. They cover every cell of the board, every card and class, energy accounting, illegal and stale commands, seeded invariants across all rulesets and levels, complete matches, save and restore of 90 mid-match states, damaged files, the simulator, and JavaFX smoke tests on the real screens. Native desktop drivers in `docs/*/tools` played complete matches through the real window; see the [playtest report](docs/playtest/README.md).
+`./mvnw verify` runs 538 JUnit tests and fails the build if the engine and computer players drop below 85% line coverage. They cover every cell of the board, every card and class, energy accounting, illegal and stale commands, seeded invariants across all rulesets and levels, complete matches, save and restore of 90 mid-match states, damaged files, the simulator, and JavaFX smoke tests on the real screens. Native desktop drivers in `docs/*/tools` played complete matches through the real window; see the [playtest report](docs/playtest/README.md).
 
 ## Credits and licensing
 

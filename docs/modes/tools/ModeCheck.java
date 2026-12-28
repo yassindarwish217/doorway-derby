@@ -23,6 +23,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
 public final class ModeCheck extends Application {
+    // Without a chosen profile folder this check keeps its own, so it never touches the player's saves.
+    static {
+        if (System.getProperty("doorwayderby.home") == null)
+            System.setProperty("doorwayderby.home", "target/check-profile");
+    }
+
     private Stage stage;
     private File output;
     private Game game;

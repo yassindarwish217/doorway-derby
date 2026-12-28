@@ -23,6 +23,12 @@ import java.util.function.BooleanSupplier;
  * answer must never be applied), and plays a full match against Hard to victory and rematch.
  */
 public final class Smoke {
+    // Without a chosen profile folder this check keeps its own, so it never touches the player's saves.
+    static {
+        if (System.getProperty("doorwayderby.home") == null)
+            System.setProperty("doorwayderby.home", "target/check-profile");
+    }
+
     private static Stage stage;
     private static File output;
     private static GameController controller;
