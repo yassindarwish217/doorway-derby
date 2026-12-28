@@ -164,7 +164,7 @@ From [docs/quality](docs/quality/README.md) (Goal 10, version 1.0.0; the [later 
 | Class win rates | MultiTasker won 91.5% of finished games | Classic Medium 42.3–54.2%, Hard 46.9–57.0% |
 | First-seat win rate | 47.4% (139 of 293 wins) | Classic 49.5–50.3% |
 | Computer levels | one fixed policy | Hard beats Medium 56.9% (95% CI 54.7–59.0) and Easy 79.2% |
-| Automated tests | 4 | 450 (518 in 1.1.0) |
+| Automated tests | 4 | 450 (538 in 1.1.1) |
 | Engine line coverage | 45% (207/460) | engine and AI 97.1% (1,064/1,096), enforced in the build |
 | Engine defects reproduced in the audit | 4 critical (payments, collisions, shared static state, illegal actions) | fixed, each with a regression test |
 
