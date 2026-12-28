@@ -75,6 +75,7 @@ public final class Coach {
             return me.getEnergy() + change >= game.getRules().winningEnergy() ? "you win on 99" : "you can charge on 99";
         if (cell instanceof DoorCell door && !board.isActivated(end)) {
             if (door.getRole() == me.getRole()) return " pays you " + change;
+            if (me.getEnergy() == 0) return " costs you nothing";
             return change == 0 ? " uses up your shield" : " costs you " + Math.min(-change, me.getEnergy());
         }
         if (cell instanceof CardCell) return " draws a card";

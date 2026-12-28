@@ -19,6 +19,8 @@ import game.progress.Storage;
 import game.progress.Lesson;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.scene.control.Alert;
 import javafx.stage.Stage;
 import javafx.stage.WindowEvent;
@@ -81,7 +83,7 @@ public final class GameController {
     private final GameView view;
     private Decision thinking;
     private boolean closed;
-    private final EventHandler<WindowEvent> hidden = event -> close();
+    private final EventHandler<WindowEvent> hidden = event -> leave();
 
     /** A null difficulty means local two-player. */
     public static void start(Stage stage, Role side, Difficulty difficulty) {
@@ -98,7 +100,7 @@ public final class GameController {
             new GameController(stage, new Game(Content.load(), setup), options, ThreadLocalRandom.current().nextLong());
             return true;
         } catch (IOException | IllegalArgumentException ex) {
-            showError(stage, "Failed to load game data:\n" + ex.getMessage());
+            showError(stage, "Cannot start the match", "Failed to load game data:\n" + ex.getMessage());
             return false;
         }
     }
@@ -107,7 +109,7 @@ public final class GameController {
     public static boolean resume(Stage stage) {
         SavedMatch.Slot slot = SavedMatch.load();
         if (!slot.available()) {
-            showError(stage, "No match to continue.\n" + slot.message());
+            showError(stage, "Cannot continue", "No match to continue.\n" + slot.message());
             return false;
         }
         SavedMatch saved = slot.match();
@@ -122,7 +124,7 @@ public final class GameController {
                     saved.computerDecisions(), MatchRecord.restored(restored.events(), saved.elapsedMillis()), null, false);
             return true;
         } catch (IOException | RuntimeException failure) {
-            showError(stage, "This saved match cannot be continued: " + failure.getMessage()
+            showError(stage, "Cannot continue", "This saved match cannot be continued: " + failure.getMessage()
                     + "\nThe file was left untouched at " + SavedMatch.file() + ".");
             return false;
         }
@@ -139,7 +141,7 @@ public final class GameController {
                     new MatchRecord(), run, false);
             return true;
         } catch (IOException | IllegalArgumentException ex) {
-            showError(stage, "Failed to load game data:\n" + ex.getMessage());
+            showError(stage, "Cannot open the lesson", "Failed to load game data:\n" + ex.getMessage());
             return false;
         }
     }
@@ -152,7 +154,7 @@ public final class GameController {
             practice(stage, game, options, ThreadLocalRandom.current().nextLong());
             return true;
         } catch (IOException | IllegalArgumentException ex) {
-            showError(stage, "Failed to load game data:\n" + ex.getMessage());
+            showError(stage, "Cannot start the practice match", "Failed to load game data:\n" + ex.getMessage());
             return false;
         }
     }
@@ -296,6 +298,20 @@ public final class GameController {
         if ((thinking != null || lesson != null) && computerDelay.getOnFinished() != null) computerDelay.play();
     }
 
+    /**
+     * Leaves this match for another screen or because the window closed. The engine has already accepted a command
+     * whose animation is still playing, so its result is kept as if the animation had ended: a finished match is
+     * counted and any other move is saved. The next screen then reads what was really stored.
+     */
+    private void leave() {
+        boolean unsettled = !closed && view.resolving();
+        close();
+        if (!unsettled || lesson != null || practice) return;
+        if (game.getWinner() != null) finish();
+        else autosave();
+        flushSaves();
+    }
+
     /** Stops any pending computer work for this match; its answer will be discarded. */
     private void close() {
         if (closed) return;
@@ -355,10 +371,10 @@ public final class GameController {
         screen.run();
     }
 
-    private void apply(Game.Command command) {
+    void apply(Game.Command command) {
         Game.Result result = game.submit(command);
         if (!result.accepted()) {
-            showError(stage, result.rejection().name().replace('_', ' '));
+            showError(stage, "Action not allowed", result.rejection().name().replace('_', ' '));
             return;
         }
         actions.add(command.action());
@@ -387,12 +403,20 @@ public final class GameController {
         if (!canSave()) return "Lessons and practice are not saved.";
         try {
             Path kept = snapshot().save();
+            UNSAVED.set(false);
             return "Saved at turn " + game.getTurnNumber() + ". Continue from Home."
                     + (kept == null ? "" : " An older unreadable save was kept as " + kept.getFileName() + ".");
         } catch (IOException | RuntimeException failure) {
-            return "Could not save: " + failure.getMessage();
+            System.err.println("Could not save the match: " + failure);
+            UNSAVED.set(true);
+            return "Not saved. " + Storage.unwritable();
         }
     }
+
+    /** True while the last save failed. Changed only on the JavaFX thread; the match screen shows it. */
+    private static final ReadOnlyBooleanWrapper UNSAVED = new ReadOnlyBooleanWrapper();
+
+    public static ReadOnlyBooleanProperty unsaved() { return UNSAVED.getReadOnlyProperty(); }
 
     /** The newest autosave not yet written; older pending ones are superseded rather than queued. */
     private static final java.util.concurrent.atomic.AtomicReference<SavedMatch> PENDING =
@@ -410,11 +434,15 @@ public final class GameController {
     private static void writePending() {
         SavedMatch state = PENDING.getAndSet(null);
         if (state == null) return;
+        boolean stored = false;
         try {
             state.save();
+            stored = true;
         } catch (IOException | RuntimeException failure) {
-            System.err.println("Autosave failed: " + failure.getMessage());
+            System.err.println("Autosave failed: " + failure);
         }
+        boolean failed = !stored;
+        Platform.runLater(() -> UNSAVED.set(failed));
     }
 
     boolean resolving() { return view.resolving(); }
@@ -442,9 +470,15 @@ public final class GameController {
 
     /**
      * Records the finished match once and retires its save. The match id makes a second results
-     * screen, a reload or an old copy of the same match count nothing.
+     * screen, a reload or an old copy of the same match count nothing. If the result could not be
+     * written, the save stays, so the match can still be finished and counted later.
      */
     private Profile.Outcome finish() {
+        Settings.CURRENT.firstMatchDone = true;
+        Settings.CURRENT.save();
+        Profile.Outcome outcome = Profile.add(MatchSummary.of(matchId, System.currentTimeMillis(), game, record.events(),
+                firstSeat(), difficulty == null ? null : difficulty.name(), record.playedMillis()));
+        if (outcome == Profile.Outcome.NOT_STORED) return outcome;
         String finished = matchId;   // the task must not keep this controller and its screen alive
         SAVER.execute(() -> {
             SavedMatch.Slot slot = SavedMatch.load();
@@ -454,19 +488,6 @@ public final class GameController {
                 System.err.println("Could not retire the finished save: " + failure.getMessage());
             }
         });
-        Settings.CURRENT.firstMatchDone = true;
-        Settings.CURRENT.save();
-        Profile profile = Profile.load();
-        var summary = MatchSummary.of(matchId, System.currentTimeMillis(), game, record.events(), firstSeat(),
-                difficulty == null ? null : difficulty.name(), record.playedMillis());
-        Profile.Outcome outcome = profile.record(summary);
-        if (outcome.counted()) {
-            try {
-                profile.save();
-            } catch (IOException failure) {
-                System.err.println("Could not save statistics: " + failure.getMessage());
-            }
-        }
         return outcome;
     }
 
@@ -489,24 +510,24 @@ public final class GameController {
             return;
         }
         if (start(stage, options.current())) {
-            close();
+            leave();
             Sound.PLAYER.match(true);
         }
     }
 
     public void changeSetup() {
-        close();
+        leave();
         new SetupView(stage, lesson != null || practice ? MatchOptions.defaults() : options.current());
     }
 
     public void returnToMenu() {
-        close();
+        leave();
         new StartView(stage);
     }
 
-    private static void showError(Stage stage, String message) {
+    private static void showError(Stage stage, String title, String message) {
         Alert alert = new Alert(Alert.AlertType.WARNING);
-        alert.setTitle("Action Not Allowed");
+        alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
         alert.initOwner(stage);

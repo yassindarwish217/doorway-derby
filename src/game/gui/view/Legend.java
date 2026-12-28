@@ -9,6 +9,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
@@ -66,7 +67,7 @@ public final class Legend {
         int column = index / 8 * 3;
         int row = index % 8;
         var title = label(name, "name");
-        title.setMinWidth(112);
+        title.setMinWidth(Region.USE_PREF_SIZE);
         var copy = wrapped(text, "explanation");
         copy.setPrefWidth(196);
         GridPane.setHgrow(copy, Priority.ALWAYS);

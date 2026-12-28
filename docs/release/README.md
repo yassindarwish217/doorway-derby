@@ -13,7 +13,7 @@
 
 ```bash
 ./mvnw javafx:run                         # run the game (Windows: mvnw.cmd javafx:run)
-./mvnw verify                             # compile, 518 tests, JaCoCo report, 85% engine+AI line gate
+./mvnw verify                             # compile, 538 tests, JaCoCo report, 85% engine+AI line gate
 ./mvnw verify -Ddoorwayderby.fxSmoke=false    # same, skipping the JavaFX window tests (headless CI)
 bash run.sh                               # same as ./mvnw javafx:run
 bash packaging/package.sh                 # native app image in target/dist

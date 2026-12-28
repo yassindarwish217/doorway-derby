@@ -3,7 +3,6 @@ package game.gui.controller;
 import game.engine.GameEvent;
 import game.engine.Player;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -43,10 +42,6 @@ public final class MatchRecord {
         if (running) return;
         running = true;
         runningSince = System.nanoTime();
-    }
-
-    public Duration played() {
-        return Duration.ofNanos(elapsed);
     }
 
     public long count(Player player, GameEvent.Kind kind) {

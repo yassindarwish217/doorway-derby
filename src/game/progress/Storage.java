@@ -101,6 +101,12 @@ public final class Storage {
         }
     }
 
+    /** What to tell the player when a file could not be written: the folder and what to check, never a raw error. */
+    public static String unwritable() {
+        return "Doorway Derby cannot write to its folder, " + home()
+                + ". Check that the folder is not locked and that the disk is not full.";
+    }
+
     public static Path backup(Path file) { return file.resolveSibling(file.getFileName() + ".bak"); }
 
     public static Loaded read(Path file, String format, int supported) {

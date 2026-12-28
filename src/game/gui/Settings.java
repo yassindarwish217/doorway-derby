@@ -60,7 +60,7 @@ public final class Settings {
     public volatile Set<Lesson> lessons;
     /** A full match was finished at least once, so first-match guidance can step back. */
     public volatile boolean firstMatchDone;
-    private volatile String notice = "";
+    private volatile String notice = "", unsaved = "";
 
     public Settings(Path path) {
         this.path = path.toAbsolutePath();
@@ -92,8 +92,8 @@ public final class Settings {
         firstMatchDone = flag(data, "firstMatchDone", false);
     }
 
-    /** A sentence when the file was damaged or newer, else empty. */
-    public String notice() { return notice; }
+    /** A sentence when the file could not be written, was damaged or is newer, else empty. */
+    public String notice() { return unsaved.isEmpty() ? notice : unsaved; }
 
     /** Names that are not lessons are skipped, so one bad entry never costs the others. */
     private static Set<Lesson> lessons(String names) {
@@ -163,8 +163,10 @@ public final class Settings {
                     data.store(out, "Doorway Derby preferences");
                 }
                 Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                unsaved = "";
             } catch (IOException | SecurityException error) {
-                System.err.println("Could not save preferences: " + error.getMessage());
+                System.err.println("Could not save preferences: " + error);
+                unsaved = "Your settings could not be saved. " + Storage.unwritable();
             }
         });
     }

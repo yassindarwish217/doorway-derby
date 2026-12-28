@@ -217,6 +217,7 @@
 .large-text { -fx-font-size: 17px; }
 .large-text .name { -fx-font-size: 19px; }
 .large-text .hero { -fx-font-size: 29px; }
+.large-text .player .hero { -fx-font-size: 22px; }
 .large-text .secondary, .large-text .detail, .large-text .reason { -fx-font-size: 16px; }
 .large-text .explanation { -fx-font-size: 17px; }
 .large-text .button.small, .large-text .actions .button { -fx-font-size: 16px; }

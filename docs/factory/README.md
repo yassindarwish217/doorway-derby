@@ -34,7 +34,7 @@ Use Factory.button, selector, hint and status for shared states. Hover lights th
 
 [1× sheet](screens/details.png) · [2× sheet](screens/details-2x.png). The two sheets reverse the background brightness. Each face appears at 88 logical pixels and at 21, 26, 28 and 36 pixels. In the game the compact and regular boards use 42 and 52 pixel tiles. The shared tokens are 21 and 26 pixels, solo tokens 26 and 36. Player panels use 88 and 112. Small faces rely on the outer silhouette, headgear and matching larger portrait.
 
-Run from the repository root in a desktop session. Set FX to the JavaFX SDK lib directory or the platform-specific JavaFX base, graphics and controls JARs separated by the platform path separator. The two drivers use separate output directories. The application also supports run.sh with JAVAFX_HOME set to the SDK.
+Run from the repository root in a desktop session. Set FX to the JavaFX SDK lib directory or the platform-specific JavaFX base, graphics and controls JARs separated by the platform path separator. The two drivers use separate output directories. To play the game itself, use `./run.sh`, which needs only a JDK.
 
 ```sh
 mvn clean verify
@@ -42,9 +42,9 @@ mkdir -p target/factory-check target/factory-check/hard
 javac --release 17 --module-path "$FX" --add-modules javafx.controls \
   -cp target/classes -d target/factory-check docs/factory/tools/FactoryCheck.java docs/ai/tools/Smoke.java
 java --module-path "$FX" --add-modules javafx.controls \
-  -cp target/classes:target/factory-check game.gui.controller.FactoryCheck target/factory-check/local
+  -Ddoorwayderby.home=target/factory-check/profile -cp target/classes:target/factory-check game.gui.controller.FactoryCheck target/factory-check/local
 java --module-path "$FX" --add-modules javafx.controls \
-  -cp target/classes:target/factory-check game.gui.controller.Smoke target/factory-check/hard
+  -Ddoorwayderby.home=target/factory-check/profile -cp target/classes:target/factory-check game.gui.controller.Smoke target/factory-check/hard
 ```
 
 FactoryCheck launches Main, inspects the menu and help, activates every portrait, checks that the last pick reaches the match, checks scene fit with a 60 px desktop allowance, drives both local seats through the buttons and exercises rematch and captures size sheets. The Hard smoke driver uses keyboard accelerators and checks input locking, stale answers, victory and rematch.

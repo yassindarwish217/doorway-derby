@@ -45,7 +45,7 @@ mkdir -p target/board-check
 javac --release 17 --module-path "$FX" --add-modules javafx.controls \
   -cp target/classes -d target/board-check docs/board/tools/BoardCheck.java
 java --module-path "$FX" --add-modules javafx.controls \
-  -cp target/classes:target/board-check game.gui.controller.BoardCheck target/board-check/screens
+  -Ddoorwayderby.home=target/board-check/profile -cp target/classes:target/board-check game.gui.controller.BoardCheck target/board-check/screens
 ```
 
 [BoardCheck](tools/BoardCheck.java) drives Main, actual controls and key events. The reference CPU chooses the human commands in the two complete games. It checks turn ownership, rejected shortcuts, pause while Hard prepares, setup retention, score totals, returning home during CPU play and rematch. Earlier factory and AI desktop drivers target the revisions that introduced them. This driver supersedes their menu and scene assumptions.

@@ -82,7 +82,7 @@ public final class Factory {
         hall.setMouseTransparent(true);
         StackPane world = new StackPane(hall, shade);
         if (!dim) world.getChildren().add(embers());
-        world.getChildren().add(content);
+        world.getChildren().add(new FitPane(content));
         if (Settings.CURRENT.largeText) world.getStyleClass().add("large-text");
         hall.setBackground(new Background(new BackgroundImage(HALL, BackgroundRepeat.NO_REPEAT,
                 BackgroundRepeat.NO_REPEAT, BackgroundPosition.CENTER,

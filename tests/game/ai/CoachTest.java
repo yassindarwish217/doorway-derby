@@ -12,10 +12,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CoachTest {
     /** Rolls until the learner on this cell has a choice. */
-    private static Game choice(int cell, int energy, int move) throws Exception {
+    private static Game choice(int cell, int energy, int move) throws Exception { return choice(new Spot(cell, energy), move); }
+
+    private static Game choice(Spot start, int move) throws Exception {
         for (long seed = 0; seed < 200; seed++) {
             Game game = Game.prepared(Content.load(), new Game.Setup(Role.SCARER, seed, Rules.CLASSIC, MonsterClass.DYNAMO,
-                    MonsterClass.DASHER), new Spot(cell, energy), new Spot(8, 100), List.of());
+                    MonsterClass.DASHER), start, new Spot(8, 100), List.of());
             game.submit(game.command(Action.ROLL));
             if (game.getChoice() != null && game.getChoice().moveRoute().get(0) == move) return game;
         }
@@ -27,6 +29,11 @@ class CoachTest {
         assertEquals("Try Brake: cell 70 is empty.\nMove: cell 71 costs you 90.", Coach.hint(choice(68, 300, 71)));
         assertTrue(Coach.hint(choice(38, 300, 42)).contains("the sign on 42 sends you back to 30"));
         assertTrue(Coach.hint(choice(46, 300, 52)).contains("the belt on 52 goes to 62"));
+    }
+
+    @Test void nothingIsLostAtZeroEnergy() throws Exception {
+        assertTrue(Coach.hint(choice(68, 0, 71)).contains("cell 71 costs you nothing"));
+        assertTrue(Coach.hint(choice(new Spot(68, 0, true, 0), 71)).contains("cell 71 costs you nothing"), "the shield stays when there is nothing to lose");
     }
 
     @Test void onlyACostlyMoveIsMentioned() throws Exception {

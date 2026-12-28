@@ -6,6 +6,12 @@ import javax.sound.sampled.*;
 
 /** Offline audition of exactly the mixer used on the desktop. */
 public final class Listen {
+    // Without a chosen profile folder this check keeps its own, so it never touches the player's saves.
+    static {
+        if (System.getProperty("doorwayderby.home") == null)
+            System.setProperty("doorwayderby.home", "target/check-profile");
+    }
+
     public static void main(String[] args) throws Exception {
         var sound = new Sound(Settings.CURRENT);
         var data = new ByteArrayOutputStream();

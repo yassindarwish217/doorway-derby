@@ -35,8 +35,9 @@ public final class ProgressViews {
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.UK);
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.UK);
 
+    /** Play time as shown on every screen: whole seconds that have passed, like a clock. */
     static String time(long millis) {
-        long seconds = Math.round(millis / 1000.0);
+        long seconds = millis / 1000;
         return "%d:%02d".formatted(seconds / 60, seconds % 60);
     }
 
@@ -49,7 +50,7 @@ public final class ProgressViews {
         if (!profile.notice().isEmpty()) body.getChildren().add(wrapped(profile.notice(), "turn"));
         if (profile.played() == 0) {
             body.getChildren().add(wrapped("No finished matches yet. Statistics, history and achievements start with your "
-                    + "first completed match. The guided match is practice and is not counted.", "explanation"));
+                    + "first completed match. Lessons and the practice match are not counted.", "explanation"));
         } else {
             body.getChildren().add(tiles(profile));
             body.getChildren().add(classes(profile));
@@ -195,7 +196,7 @@ public final class ProgressViews {
         grid.setTileAlignment(Pos.TOP_LEFT);
         for (Achievement goal : Achievement.values()) grid.getChildren().add(badge(goal, unlocked.get(goal)));
         var count = label(unlocked.size() + " of " + Achievement.values().length + " unlocked  ·  earned in finished "
-                + "matches; the guided match is practice and does not count", "detail");
+                + "matches; lessons and the practice match do not count", "detail");
         var plate = plate(1000, label("Achievements", "hero"), count, grid, done);
         plate.setSpacing(10);
         plate.getStyleClass().add("compact-plate");

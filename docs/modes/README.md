@@ -53,7 +53,7 @@ javac --release 17 --module-path "$FX" --add-modules javafx.controls \
 for variant in matrix time screens
 do
   java --module-path "$FX" --add-modules javafx.controls \
-    -Ddoorwayderby.settings=target/mode-check/qa.properties -cp target/classes:target/mode-check \
+    -Ddoorwayderby.home=target/mode-check/profile -cp target/classes:target/mode-check \
     game.gui.controller.ModeCheck target/mode-check "$variant"
 done
 ```

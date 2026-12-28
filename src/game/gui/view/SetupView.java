@@ -108,16 +108,14 @@ public final class SetupView {
         java.util.function.Supplier<MatchOptions> chosen = () -> new MatchOptions(team, hero.choice(), rival.choice(),
                 cpu.isSelected() ? level.getValue() : null, right.isSelected(), rules, name1.getText(),
                 cpu.isSelected() ? "" : name2.getText());
-        var modeHelp = button("Mode rules", "small", () -> {
-            MatchOptions current;
-            try {
-                current = chosen.get();
-            } catch (IllegalArgumentException duplicate) {
-                current = options;
-            }
-            MatchOptions keep = current;
-            StartView.instructions(stage, rules, () -> new SetupView(stage, keep), true);
-        });
+        VBox menu = new VBox(9);
+        StackPane screen = new StackPane(menu);
+        Runnable present = () -> {
+            show(stage, screen, true);
+            grow(menu, stage);
+        };
+        // Back returns to this same screen, so every choice and typed name is still there, finished or not.
+        var modeHelp = button("Mode rules", "small", () -> StartView.instructions(stage, rules, present, true));
         modeHelp.setId("mode-rules");
         toolbar.getChildren().addAll(modeHelp, fullscreen(stage));
         Button start = button("Start match", "primary", () -> GameController.start(stage, chosen.get()));
@@ -130,7 +128,7 @@ public final class SetupView {
         HBox seats = row(16, seat(first, name1, hero), seat(second, name2, rival));
         HBox settings = row(16, cpu, local, difficulty, swap);
         var bottom = row(12, label("First turn", "name"), left, right, start);
-        VBox menu = new VBox(9, toolbar, summary, settings, seats, bottom);
+        menu.getChildren().addAll(toolbar, summary, settings, seats, bottom);
         var saved = game.progress.SavedMatch.load();
         if (saved.available()) {
             var warning = label("Starting a new match replaces your saved match (" + saved.match().label()
@@ -141,14 +139,17 @@ public final class SetupView {
         menu.setAlignment(Pos.CENTER);
         menu.getStyleClass().add("setup");
         menu.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        show(stage, new StackPane(menu), true);
-        grow(menu, stage);
+        present.run();
         start.requestFocus();
     }
 
     private VBox seat(Label title, TextField name, CrewPicker picker) {
         Region gap = new Region();
         HBox.setHgrow(gap, Priority.ALWAYS);
+        // The seat is always written in full; a long name scrolls inside its field instead.
+        title.setMinWidth(Region.USE_PREF_SIZE);
+        picker.randomSelector().setMinWidth(Region.USE_PREF_SIZE);
+        name.setMinWidth(90);
         VBox side = plate(530, row(8, title, gap, name, picker.randomSelector()), picker);
         side.setPrefWidth(530);
         side.getStyleClass().add("seat");

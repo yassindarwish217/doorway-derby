@@ -11,6 +11,17 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SettingsTest {
+    @Test void aFailedWriteIsMentionedUntilOneSucceeds(@TempDir Path dir) throws Exception {
+        Path blocked = Files.writeString(dir.resolve("profile"), "");
+        var settings = new Settings(blocked.resolve("playback.properties"));
+        settings.save();
+        for (int i = 0; i < 200 && settings.notice().isEmpty(); i++) Thread.sleep(10);   // written in the background
+        assertTrue(settings.notice().startsWith("Your settings could not be saved."), settings.notice());
+        Files.delete(blocked);
+        settings.finish();
+        assertEquals("", settings.notice());
+    }
+
     @Test void allPreferencesSurviveRelaunch(@TempDir Path dir) throws Exception {
         Path file = dir.resolve("player/levels.properties");
         var original = new Settings(file);

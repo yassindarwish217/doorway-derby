@@ -62,6 +62,29 @@ class ProfileTest {
         assertEquals(2, reloaded.played());
     }
 
+    @Test void aResultThatCannotBeWrittenIsNotCounted(@TempDir Path dir) throws Exception {
+        String usual = System.getProperty("doorwayderby.home");
+        try {
+            System.setProperty("doorwayderby.home", dir.resolve("ok").toString());
+            var win = match("one", true, "CLASSIC", "EASY", "Cragvolt", "DYNAMO", "SCARER", 40);
+            assertTrue(Profile.add(win).counted());
+            assertFalse(Profile.add(win).counted(), "the same match counts once");
+            assertEquals(1, Profile.load().played());
+            System.setProperty("doorwayderby.home", Files.writeString(dir.resolve("file"), "").resolve("below").toString());
+            assertSame(Profile.Outcome.NOT_STORED, Profile.add(win));
+        } finally {
+            if (usual == null) System.clearProperty("doorwayderby.home");
+            else System.setProperty("doorwayderby.home", usual);
+        }
+    }
+
+    /** A power from an allied station counts as used, so it rules out Bare hands, and the text says so. */
+    @Test void bareHandsAlsoRulesOutFreePowers() {
+        var free = new Profile().record(new MatchSummary("5", 5, "CLASSIC", "EASY", "Cragvolt", "DYNAMO", "SCARER", "Skimfin",
+                true, 25, 60_000, 2600, 1200, 1, 0, 1, 0, 0, false, 10, false));
+        assertFalse(free.unlocked().contains(Achievement.BARE_HANDS));
+    }
+
     @Test void achievementsUnlockOnceForTheRightMatches() {
         Profile p = new Profile();
         var plain = p.record(new MatchSummary("1", 5, "QUICK", "HARD", "Cragvolt", "DYNAMO", "SCARER", "Skimfin",

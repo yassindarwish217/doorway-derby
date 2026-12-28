@@ -11,7 +11,7 @@ public enum Achievement {
             (m, p) -> m.won()),
     OVERTIME_BOSS("Overtime boss", "Beat the Hard computer.", "SCARER",
             (m, p) -> m.won() && m.opponent().equals("HARD")),
-    BARE_HANDS("Bare hands", "Win without using a single power.", "SHIELD",
+    BARE_HANDS("Bare hands", "Win without using any power, not even a free one.", "SHIELD",
             (m, p) -> m.won() && m.powers() == 0),
     POWER_PLAY("Power play", "Win after using four or more powers in one match.", "FOCUS",
             (m, p) -> m.won() && m.powers() >= 4),

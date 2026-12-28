@@ -23,7 +23,10 @@ public final class Profile {
     }
 
     /** What recording one match changed. {@code counted} is false for a match recorded before. */
-    public record Outcome(boolean counted, List<Achievement> unlocked, boolean fastest, boolean highest) {}
+    public record Outcome(boolean counted, List<Achievement> unlocked, boolean fastest, boolean highest) {
+        /** The statistics file could not be written, so nothing was counted or unlocked. */
+        public static final Outcome NOT_STORED = new Outcome(false, List.of(), false, false);
+    }
 
     private int played, won, computerPlayed, computerWon;
     private int fastestTurns;
@@ -68,6 +71,23 @@ public final class Profile {
     public Storage.Status status() { return status; }
     /** A sentence for the statistics screen when the file was recovered or replaced, else empty. */
     public String notice() { return notice; }
+
+    /**
+     * Counts a finished match in the player's file. A match that cannot be written is not counted, so no
+     * achievement is announced that would be gone at the next start.
+     */
+    public static Outcome add(MatchSummary match) {
+        Profile profile = load();
+        Outcome outcome = profile.record(match);
+        if (!outcome.counted()) return outcome;
+        try {
+            profile.save();
+            return outcome;
+        } catch (IOException failure) {
+            System.err.println("Could not save statistics: " + failure);
+            return Outcome.NOT_STORED;
+        }
+    }
 
     public Outcome record(MatchSummary match) {
         if (recorded.contains(match.id())) return new Outcome(false, List.of(), false, false);
